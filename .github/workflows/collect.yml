@@ -1,0 +1,47 @@
+name: Collect forecasts
+
+# Every 3 hours. The database and JSON exports live on the `data` branch,
+# replaced by a single commit each run so the repository stays small.
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Restore database from the data branch
+        run: |
+          mkdir -p data
+          if git fetch --depth=1 origin data; then
+            git show FETCH_HEAD:snow.db > data/snow.db || rm -f data/snow.db
+          fi
+      - name: Collect, blend and export
+        env:
+          OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
+          SNOW_USER_AGENT: ${{ vars.SNOW_USER_AGENT }}
+        run: python -m snowforecast run
+      - name: Publish to the data branch
+        run: |
+          cd data
+          git init -q -b data
+          git config user.name "snowforecast-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add snow.db exports
+          git commit -qm "Forecast data $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data

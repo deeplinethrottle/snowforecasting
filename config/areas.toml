@@ -1,0 +1,87 @@
+# Riding areas collected by the snow forecast collector.
+#
+# Each area is forecast at a point where people actually ride (alpine bowls,
+# meadows and cabins), not at the town. Coordinates and elevations are
+# editable: move a point, then the next run uses it.
+#
+#   lat / lon      riding point in decimal degrees
+#   elevation_m    riding elevation; models are downscaled to this height
+#   timezone       local day boundaries for "Today", "Yesterday" etc.
+#   nws_point      optional US point for the US National Weather Service
+#                  (only Hyder, since NWS does not cover Canada)
+
+[areas.revelstoke]
+name = "Revelstoke"
+spot = "Boulder Mountain"
+lat = 51.055
+lon = -118.07
+elevation_m = 1900
+timezone = "America/Vancouver"
+province = "BC"
+
+[areas.golden]
+name = "Golden"
+spot = "Quartz Creek"
+lat = 51.40
+lon = -117.20
+elevation_m = 1900
+timezone = "America/Edmonton"
+province = "BC"
+
+[areas.valemount]
+name = "Valemount"
+spot = "Clemina Creek"
+lat = 52.56
+lon = -119.05
+elevation_m = 1900
+timezone = "America/Vancouver"
+province = "BC"
+
+[areas.blue_river]
+name = "Blue River"
+spot = "Blue River sled areas"
+lat = 52.12
+lon = -119.25
+elevation_m = 1800
+timezone = "America/Vancouver"
+province = "BC"
+
+[areas.mcbride]
+name = "McBride"
+spot = "Lucille Mountain"
+lat = 53.33
+lon = -120.10
+elevation_m = 1900
+timezone = "America/Vancouver"
+province = "BC"
+
+[areas.whistler]
+name = "Whistler"
+spot = "Brandywine"
+lat = 50.07
+lon = -123.19
+elevation_m = 1700
+timezone = "America/Vancouver"
+province = "BC"
+
+[areas.hyder]
+name = "Hyder"
+spot = "Salmon Glacier"
+lat = 56.08
+lon = -130.07
+elevation_m = 1300
+# Hyder keeps Pacific time in practice (it shares Stewart, BC's clock).
+timezone = "America/Vancouver"
+province = "AK"
+nws_point = [55.98, -130.05]
+
+# Weather models pulled through Open-Meteo. Short-range high-resolution
+# models are weighted higher in the consensus while they are in range.
+[models]
+gem_hrdps_continental = { label = "HRDPS (Canada 2.5 km)", weight = 3.0, max_days = 2 }
+gem_regional          = { label = "RDPS (Canada 10 km)",   weight = 2.0, max_days = 3 }
+gem_global            = { label = "GDPS (Canada global)",  weight = 1.0, max_days = 10 }
+ecmwf_ifs025          = { label = "ECMWF IFS",             weight = 1.5, max_days = 15 }
+gfs_seamless          = { label = "NOAA GFS",              weight = 1.0, max_days = 16 }
+icon_seamless         = { label = "DWD ICON",              weight = 1.0, max_days = 7 }
+ukmo_seamless         = { label = "UK Met Office",         weight = 1.0, max_days = 7 }

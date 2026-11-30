@@ -1,0 +1,95 @@
+from datetime import date, datetime, timezone
+
+from snowforecast.config import load_config
+from snowforecast.ranges import quick_pick
+from snowforecast.sources import bc_pillows, nws, openmeteo
+from snowforecast.store import Value, connect, upsert_values
+from snowforecast.summarize import confidence, summarize_area, AREA_DAILY
+from snowforecast.export import range_summary
+
+TODAY = date(2026, 12, 2)  # a Wednesday
+
+
+def test_quick_picks():
+    assert quick_pick("yesterday", TODAY) == (date(2026, 12, 1),) * 2
+    assert quick_pick("this_week", TODAY) == (date(2026, 11, 30), date(2026, 12, 6))
+    assert quick_pick("next_week", TODAY) == (date(2026, 12, 7), date(2026, 12, 13))
+    assert quick_pick("this_month", TODAY) == (date(2026, 12, 1), date(2026, 12, 31))
+    assert quick_pick("next_month", TODAY) == (date(2027, 1, 1), date(2027, 1, 31))
+
+
+def test_config_loads_all_areas():
+    cfg = load_config()
+    assert set(cfg.areas) == {"revelstoke", "golden", "valemount", "blue_river", "mcbride", "whistler", "hyder"}
+    assert cfg.areas["hyder"].nws_point is not None
+
+
+def test_openmeteo_parse_multi_model():
+    cfg = load_config()
+    area = cfg.areas["revelstoke"]
+    payload = {
+        "daily": {
+            "time": ["2026-12-01", "2026-12-02"],
+            "snowfall_sum_gem_global": [1.0, 12.5],
+            "snowfall_sum_ecmwf_ifs025": [None, 8.0],
+            "temperature_2m_max_gem_global": [-3, -5],
+        },
+        "hourly": {
+            "time": ["2026-12-02T00:00", "2026-12-02T01:00"],
+            "freezing_level_height_gem_global": [900, 1200],
+        },
+    }
+    vals = openmeteo.parse(area, payload, ["gem_global", "ecmwf_ifs025"], TODAY)
+    snow = {(v.model, v.valid_date): (v.value, v.kind) for v in vals if v.variable == "snowfall_cm"}
+    assert snow[("gem_global", date(2026, 12, 1))] == (1.0, "estimate")
+    assert snow[("gem_global", TODAY)] == (12.5, "forecast")
+    assert ("ecmwf_ifs025", date(2026, 12, 1)) not in snow
+    fz = {v.variable: v.value for v in vals if v.variable.startswith("freezing")}
+    assert fz == {"freezing_level_min_m": 900, "freezing_level_max_m": 1200}
+
+
+def test_nws_spreads_accumulation_over_days():
+    grid = {"properties": {"snowfallAmount": {"uom": "wmoUnit:mm", "values": [
+        # 12 h of snow starting 6 pm on Dec 2 (UTC-8): 6 h on Dec 2, 6 h on Dec 3
+        {"validTime": "2026-12-03T02:00:00+00:00/PT12H", "value": 120.0},
+    ]}}}
+    vals = nws.parse_grid("hyder", grid, "Etc/GMT+8", TODAY)
+    got = {v.valid_date: round(v.value, 2) for v in vals}
+    assert got == {date(2026, 12, 2): 6.0, date(2026, 12, 3): 6.0}
+    assert nws.parse_duration("P1DT6H").total_seconds() == 30 * 3600
+
+
+def test_pillow_csv_and_daily():
+    text = "DATE(UTC),2A06P Mount Revelstoke,1A01P Yellowhead Lake\n" \
+           "2026-12-01 07:00,100,50\n2026-12-01 20:00,110,\n2026-12-02 20:00,125,52\n"
+    codes, series = bc_pillows.parse_csv(text)
+    assert codes == ["2A06P", "1A01P"]
+    daily = bc_pillows.daily_from_hourly(series["2A06P"], "Etc/GMT+8", date(2026, 11, 1))
+    assert daily == {date(2026, 11, 30): 100.0, date(2026, 12, 1): 110.0, date(2026, 12, 2): 125.0}
+
+
+def test_confidence():
+    assert confidence([10, 11, 12]) == "high"
+    assert confidence([8, 15]) == "medium"
+    assert confidence([0, 30]) == "low"
+
+
+def test_summarize_and_range(tmp_path):
+    cfg = load_config()
+    conn = connect(tmp_path / "t.db")
+    conn.executescript(AREA_DAILY)
+    vals = [
+        Value("revelstoke", TODAY, "open-meteo", "gem_global", "snowfall_cm", 10, "cm", "forecast"),
+        Value("revelstoke", TODAY, "open-meteo", "ecmwf_ifs025", "snowfall_cm", 20, "cm", "forecast"),
+        Value("revelstoke", date(2026, 12, 1), "open-meteo", "gem_global", "snowfall_cm", 4, "cm", "estimate"),
+        Value("revelstoke", date(2026, 12, 1), "bc-pillow", "2A06P", "snow_depth_change_cm", 7, "cm", "observed"),
+    ]
+    upsert_values(conn, vals, TODAY)
+    summarize_area(conn, cfg, "revelstoke", TODAY)
+    rows = {r["valid_date"]: dict(r) for r in conn.execute("SELECT * FROM area_daily")}
+    today = rows[TODAY.isoformat()]
+    # weights: gdps 1.0, ecmwf 1.5 -> (10 + 30) / 2.5 = 16
+    assert today["snow_cm"] == 16.0 and today["snow_low_cm"] == 10 and today["snow_high_cm"] == 20
+    assert rows["2026-12-01"]["basis"] == "observed" and rows["2026-12-01"]["snow_cm"] == 7
+    rs = range_summary(list(rows.values()), [], date(2026, 12, 1), date(2026, 12, 2))
+    assert rs["snow_cm"] == 23.0 and rs["days_with_data"] == 2
