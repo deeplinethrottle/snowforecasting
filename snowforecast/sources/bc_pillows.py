@@ -24,7 +24,7 @@ DATA_URL = "https://www.env.gov.bc.ca/wsd/data_searches/snow/asws/data/{code}.cs
 STATIONS_WFS = "https://openmaps.gov.bc.ca/geo/pub/wfs"
 STATIONS_LAYER = "pub:WHSE_WATER_MANAGEMENT.SSL_SNOW_ASWS_STNS_SP"
 SERIES = {"SD": ("snow_depth_cm", "cm"), "SW": ("swe_mm", "mm")}
-MAX_DISTANCE_KM = 60
+MAX_DISTANCE_KM = 35  # farther pillows sit in a different snow climate; fall back to ECCC
 KEEP_DAYS = 10
 
 

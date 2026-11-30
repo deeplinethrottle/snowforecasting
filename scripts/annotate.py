@@ -20,6 +20,7 @@ try:
         lines.append(f"{a['id']}: {json.dumps(picks)} avy={avy.get('alpine')}/{avy.get('treeline')}/{avy.get('below_treeline')} st={[s['station_id'] for s in a['stations']]}")
     notice("summary", "\n".join(lines))
     first = summary["areas"][0]
+    notice("outlooks", "\n".join(f"{a['id']}: " + json.dumps(a["outlooks"]) for a in summary["areas"][:3]))
     notice("today sample", json.dumps(first["today_conditions"]))
 except Exception as exc:
     notice("summary failed", repr(exc))

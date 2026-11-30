@@ -15,7 +15,8 @@ not at the town.
  NWS grid (Hyder)       ├─► daily_values ──► area_daily (blend) ──► exports/*.json
  BC snow pillows        │   (SQLite, one         │
  ECCC precip analysis   │    row per area,       └─ quick picks: Yesterday, Today,
- Avalanche Canada       ┘    date, source,          Tomorrow, This/Next Week,
+ Avalanche Canada       │
+ ECMWF seasonal + ERA5  ┘    date, source,          Tomorrow, This/Next Week,
                              model, variable)       This/Next Month
 ```
 
@@ -26,7 +27,9 @@ not at the town.
   ECCC's precipitation analysis converted at 10:1 when it was below freezing at
   riding elevation, then model estimates.
 - **Beyond ~16 days** (rest of This Month, Next Month): no centimetre totals;
-  the export marks how many days are covered and attaches long-range outlooks.
+  the export marks how many days are covered and attaches monthly outlooks:
+  probability of above / near / below normal precipitation and temperature,
+  from the ECMWF seasonal ensemble compared with 30 years of ERA5 at the same point.
 - Every forecast is kept by the date it was issued, so later we can score which
   model is most accurate for each area and weight it accordingly.
 

@@ -93,3 +93,11 @@ def test_summarize_and_range(tmp_path):
     assert rows["2026-12-01"]["basis"] == "observed" and rows["2026-12-01"]["snow_cm"] == 7
     rs = range_summary(list(rows.values()), [], date(2026, 12, 1), date(2026, 12, 2))
     assert rs["snow_cm"] == 23.0 and rs["days_with_data"] == 2
+
+
+def test_outlook_categorize():
+    from snowforecast.sources.outlook import categorize
+    cat, p, probs = categorize([10, 200, 210, 220, 230], lower=50, upper=150)
+    assert cat == "above" and p == 80.0 and probs["below"] == 20.0
+    cat, _, _ = categorize([10, 100, 200], lower=50, upper=150)
+    assert cat == "none"

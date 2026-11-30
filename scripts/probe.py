@@ -108,22 +108,6 @@ def _():
     return "\n".join(out)
 
 
-@probe("eccc outlook layers")
-def _():
-    caps = http.get_text("https://geo.weather.gc.ca/geomet", params={
-        "SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetCapabilities", "LAYER": "CanSIPS"})
-    names = re.findall(r"<Name>([^<]+)</Name>", caps)
-    keep = [n for n in names if re.search(r"CanSIPS|GEPS.*(WEEK|MONTH)|S2S|SEAS", n, re.I)]
-    return f"total names={len(names)}\n" + "\n".join(keep[:120])
-
-
-@probe("open-meteo seasonal")
-def _():
-    p = http.get_json("https://seasonal-api.open-meteo.com/v1/seasonal", params={
-        "latitude": 51.055, "longitude": -118.07, "daily": "precipitation_sum,temperature_2m_max"})
-    return json.dumps(p)[:1200]
-
-
 if __name__ == "__main__":
     out = os.environ.get("GITHUB_STEP_SUMMARY")
     if out:

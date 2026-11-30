@@ -5,7 +5,7 @@ hosted elsewhere. Most sources are open data and need no account.
 
 | Source | What it gives us | Account or key | Action for you |
 |---|---|---|---|
-| Open-Meteo | 7 weather models: HRDPS, RDPS, GDPS, ECMWF, GFS, ICON, UK Met Office (16 days) | Free tier is **non-commercial only** | Buy an API subscription before public/commercial use, then add it as the `OPEN_METEO_API_KEY` repository secret |
+| Open-Meteo | 7 weather models: HRDPS, RDPS, GDPS, ECMWF, GFS, ICON, UK Met Office (16 days), plus ECMWF seasonal and ERA5 history for monthly outlooks | Free tier is **non-commercial only** | Buy an API subscription before public/commercial use, then add it as the `OPEN_METEO_API_KEY` repository secret |
 | ECCC MSC GeoMet (RDPA) | Observed 24 h precipitation for "Yesterday" | None (Open Government Licence – Canada) | Credit "Contains information from Environment and Climate Change Canada" |
 | BC snow pillows | Observed snow depth and SWE near each area | None (Open Government Licence – BC) | Credit "Province of British Columbia" |
 | US National Weather Service | Gridded forecast for Hyder | None | Optional: set a `SNOW_USER_AGENT` repository variable with a contact email |
