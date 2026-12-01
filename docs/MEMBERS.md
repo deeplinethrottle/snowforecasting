@@ -81,14 +81,17 @@ In GitHub: **Settings → Secrets and variables → Actions**.
 
 | Where in GitHub | Name | Value |
 |---|---|---|
-| **Variables** tab | `SUPABASE_URL` | Project URL, like `https://abcdefgh.supabase.co` |
+| **Variables** tab | `SUPABASE_URL` | your Project URL, copied from Supabase (`https://` + your project's own ID + `.supabase.co`) |
 | **Variables** tab | `SUPABASE_ANON_KEY` | the publishable (or anon) key. It is meant to be public. |
 | **Variables** tab | `CONTACT_EMAIL` | optional: the privacy contact shown on the privacy page |
 | **Secrets** tab | `SUPABASE_SERVICE_ROLE_KEY` | the secret (or service_role) key. **Never put this one anywhere else.** |
 
 ## 6. Switch it on
 
-GitHub → **Actions → Collect forecasts → Run workflow**. That run:
+Open https://github.com/deeplinethrottle/snowforecasting/actions/workflows/collect.yml in a desktop browser
+(the GitHub phone app and narrow mobile pages hide the button). On the right, above the list of runs, click
+**Run workflow**, keep "Branch: main", and click the green **Run workflow** button. Or just wait: it runs by
+itself every 3 hours. That run:
 
 - copies the forecast database into private Supabase storage (the first time, from the `data` branch),
 - uploads the detailed forecasts for members,
