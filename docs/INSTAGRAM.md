@@ -8,7 +8,7 @@ fresh **DeepLineThrottle Snow Report**:
 | `reel.mp4` | ~35 s vertical Reel (1080×1920, 30 fps, H.264): intro, "Where's it snowing?" leaderboard, one slide per riding area, outro with "link in bio" and the avalanche.ca reminder |
 | `story.png` | One Story image: every area ranked, plus the area with the most snow |
 | `cover.jpg` | Cover frame for the Reel |
-| `caption.txt` | Ready-to-paste caption with totals, the AI's social line and hashtags |
+| `caption.txt` | The written snow report used as the caption on every post (copy-paste or auto-post): each area ranked with its total, models' range, the AI's call, best day, temperatures and per-spot totals, plus hashtags. Kept under Instagram's 2,200-character limit by dropping detail when needed |
 
 They are served at **<https://deeplinethrottle.github.io/snowforecasting/social/>**,
 a preview page with download buttons and a "Copy caption" button.

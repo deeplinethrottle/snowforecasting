@@ -80,7 +80,9 @@ def test_caption(exports):
     r = build_report(exports, cfg(), TODAY)
     text = build_caption(r)
     assert text.startswith("❄️ " + caption_marker(r))
-    assert "• Revelstoke: 15 cm (8–30)" in text
+    assert "REVELSTOKE: 15 cm (models 8–30)" in text
+    assert "Best day: Wed · -8 to -3°C" in text
+    assert "Spots: Joss Mountain 17" in text
     assert "Revy is getting a fresh coat 🏔️" in text
     assert "#DeepLineThrottle #sledding" in text
     assert len(text) <= 2200
@@ -94,3 +96,11 @@ def test_story_and_reel_render(exports, tmp_path):
     pytest.importorskip("imageio_ffmpeg")
     reel = render_reel(r, tmp_path / "reel.mp4", fps=4)
     assert reel.stat().st_size > 10_000
+
+
+def test_caption_drops_detail_to_fit(exports):
+    r = build_report(exports, cfg(), TODAY)
+    full = build_caption(r)
+    short = build_caption(r, budget=len(full) - 10)
+    assert len(short) <= len(full) - 10
+    assert "°C" not in short and short.startswith("❄️ ")

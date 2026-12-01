@@ -1,12 +1,29 @@
-"""The Instagram caption that goes with the Reel."""
+"""The Instagram caption that goes with every Reel: a full written snow report.
+
+Instagram allows 2,200 characters and 30 hashtags. The caption gives every
+area its total, the models' range, the AI's call, the best day, temperatures
+and per-spot totals. When that is too long it drops detail in steps (temps,
+then spots, then best day, then trims the calls) so it always fits.
+"""
 
 from __future__ import annotations
 
-from .data import Report
+from .data import AreaReport, Report
 from .render import fmt_cm
 
 MAX_CAPTION = 2200
+BUDGET = 2150          # margin: Instagram counts some emoji as two characters
 MAX_HASHTAGS = 30
+
+# Detail levels, most to least. Each later level drops one more item.
+LEVELS = [
+    dict(temps=True, spots=True, best=True, call=999),
+    dict(temps=False, spots=True, best=True, call=999),
+    dict(temps=False, spots=False, best=True, call=999),
+    dict(temps=False, spots=False, best=False, call=999),
+    dict(temps=False, spots=False, best=False, call=70),
+    dict(temps=False, spots=False, best=False, call=0),
+]
 
 
 def caption_marker(report: Report) -> str:
@@ -14,25 +31,71 @@ def caption_marker(report: Report) -> str:
     return f"DeepLineThrottle {report.title} · {report.date_label}"
 
 
-def build_caption(report: Report) -> str:
+def _trim(text: str, n: int) -> str:
+    if len(text) <= n:
+        return text
+    cut = text[: n - 1].rsplit(" ", 1)[0].rstrip(",.;:")
+    return cut + "…"
+
+
+def _temps(a: AreaReport, n: int) -> str:
+    days = a.days[:n]
+    hi = [d.temp_max_c for d in days if d.temp_max_c is not None]
+    lo = [d.temp_min_c for d in days if d.temp_min_c is not None]
+    if not hi or not lo:
+        return ""
+    return f"{round(min(lo))} to {round(max(hi))}°C"
+
+
+def _area_block(a: AreaReport, rank: int, report: Report, lvl: dict) -> list[str]:
+    rng = ""
+    if a.window_low_cm is not None and a.window_high_cm is not None and a.window_high_cm > a.window_low_cm:
+        rng = f" (models {fmt_cm(a.window_low_cm)}–{fmt_cm(a.window_high_cm)})"
+    lead = "🔥 " if rank == 0 and (a.window_cm or 0) >= 1 else ""
+    out = [f"{lead}{a.name.upper()}: {fmt_cm(a.window_cm)} cm{rng}"]
+    if lvl["call"] and a.headline:
+        out.append(_trim(a.headline, lvl["call"]).rstrip(".") + ".")
+    facts = []
+    if lvl["best"] and a.best_day:
+        facts.append(f"Best day: {a.best_day.strftime('%a')}")
+    if lvl["temps"]:
+        t = _temps(a, report.cfg.window_days)
+        if t:
+            facts.append(t)
+    if facts:
+        out.append(" · ".join(facts))
+    if lvl["spots"] and a.spots:
+        out.append("Spots: " + " · ".join(f"{s.name} {fmt_cm(s.window_cm)}" for s in
+                                           sorted(a.spots, key=lambda s: -(s.window_cm or 0))))
+    return out
+
+
+def _compose(report: Report, lvl: dict, with_social: bool) -> str:
     cfg = report.cfg
     n = cfg.window_days
-    lines = [f"❄️ {caption_marker(report)}", ""]
-    lines.append(f"Snow in the next {n} days at riding elevation (models' range):" if n > 1
-                 else "Snow today at riding elevation (models' range):")
-    for a in report.ranked:
-        rng = ""
-        if a.window_low_cm is not None and a.window_high_cm is not None and a.window_high_cm > a.window_low_cm:
-            rng = f" ({fmt_cm(a.window_low_cm)}–{fmt_cm(a.window_high_cm)})"
-        lines.append(f"• {a.name}: {fmt_cm(a.window_cm)} cm{rng}")
+    lines = [f"❄️ {caption_marker(report)}"]
+    lines.append(f"Snow in the next {n} days at riding elevation, best to worst:" if n > 1
+                 else "Snow today at riding elevation, best to worst:")
     top = report.ranked[0]
-    if top.caption_line:
-        lines += ["", f"{top.name}: {top.caption_line}"]
-    lines += ["", "Full forecast for every spot: link in bio"]
+    if with_social and top.caption_line:
+        lines += ["", top.caption_line]
+    for i, a in enumerate(report.ranked):
+        lines.append("")
+        lines += _area_block(a, i, report, lvl)
+    lines += ["", f"📍 Full forecast for every spot: link in bio"]
     if cfg.footer:
         lines += ["", cfg.footer]
     tags = [t.lstrip("#") for t in cfg.hashtags][:MAX_HASHTAGS]
     if tags:
         lines += ["", " ".join(f"#{t}" for t in tags)]
-    text = "\n".join(lines)
+    return "\n".join(lines)
+
+
+def build_caption(report: Report, budget: int = BUDGET) -> str:
+    text = ""
+    for with_social in (True, False):
+        for lvl in LEVELS:
+            text = _compose(report, lvl, with_social)
+            if len(text) <= budget:
+                return text
     return text[:MAX_CAPTION]
