@@ -12,7 +12,7 @@ import statistics
 from collections import defaultdict
 from datetime import date, timedelta
 
-from .config import Config
+from .config import Config, children
 from .store import now_utc
 from .timeutil import local_today
 
@@ -84,7 +84,7 @@ def model_blend(vals: dict, day: str, variable: str, cfg: Config, lead: int) -> 
         if d != day or var != variable or v is None:
             continue
         if source == "open-meteo":
-            m = cfg.models.get(model)
+            m = cfg.models.get(model.split("@")[0])
             if not m or lead > m.max_days:
                 continue
             pairs.append((v, m.weight))
@@ -99,6 +99,15 @@ def model_blend(vals: dict, day: str, variable: str, cfg: Config, lead: int) -> 
 def summarize_area(conn, cfg: Config, area_id: str, today: date, past_days: int = 45, future_days: int = 16) -> int:
     start, end = today - timedelta(days=past_days), today + timedelta(days=future_days)
     vals = latest_values(conn, area_id, start, end)
+    spots = children(cfg, area_id)
+    if spots:
+        # Pool every spot's models instead of the area's own point: one model run
+        # per spot, tagged model@spot so they stay separate in the blend.
+        vals = {k: v for k, v in vals.items() if k[1] not in ("open-meteo", "nws")}
+        for spot in spots:
+            for (d, source, model, var), v in latest_values(conn, spot.id, start, end).items():
+                if source in ("open-meteo", "nws"):
+                    vals[(d, source, f"{model}@{spot.id}", var)] = v
     avy = {
         r["valid_date"]: r
         for r in conn.execute("SELECT * FROM avalanche WHERE area_id = ? AND valid_date BETWEEN ? AND ?",

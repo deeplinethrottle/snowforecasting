@@ -28,6 +28,7 @@ class Area:
     nws_point: tuple[float, float] | None = None
     pillow_station: str | None = None
     avalanche_advice: str = DEFAULT_AVALANCHE_ADVICE
+    parent: str | None = None  # riding spot inside a larger area (e.g. Frisby Ridge in Revelstoke)
 
 
 @dataclass(frozen=True)
@@ -62,6 +63,7 @@ def load_config(path: Path | str = CONFIG_PATH) -> Config:
             nws_point=(float(nws[0]), float(nws[1])) if nws else None,
             pillow_station=a.get("pillow_station"),
             avalanche_advice=a.get("avalanche_advice", DEFAULT_AVALANCHE_ADVICE),
+            parent=a.get("parent"),
         )
     models = {
         model_id: Model(
@@ -72,4 +74,12 @@ def load_config(path: Path | str = CONFIG_PATH) -> Config:
         )
         for model_id, m in raw.get("models", {}).items()
     }
+    for area in areas.values():
+        if area.parent and area.parent not in areas:
+            raise ValueError(f"area {area.id!r} has unknown parent {area.parent!r}")
     return Config(areas=areas, models=models)
+
+
+def children(cfg: Config, area_id: str) -> list[Area]:
+    """Riding spots whose forecasts are pooled into this area's blend."""
+    return [a for a in cfg.areas.values() if a.parent == area_id]
