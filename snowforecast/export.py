@@ -10,7 +10,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-from .config import Config
+from .config import Config, children
 from .ranges import LABELS, all_picks
 from .store import DB_PATH, now_utc
 from .timeutil import local_today
@@ -73,6 +73,8 @@ def export(conn, cfg: Config, out_dir: Path = EXPORT_DIR) -> Path:
             "id": area.id, "name": area.name, "spot": area.spot, "province": area.province,
             "lat": area.lat, "lon": area.lon, "elevation_m": area.elevation_m,
             "timezone": area.timezone, "today": today.isoformat(),
+            # parent: the area this riding spot belongs to; spots: the area's riding spots
+            "parent": area.parent, "spots": [c.id for c in children(cfg, area.id)],
         }
         picks = {name: range_summary(daily, outlooks, s, e) for name, (s, e) in all_picks(today).items()}
         today_row = next((r for r in daily if r["valid_date"] == today.isoformat()), None)

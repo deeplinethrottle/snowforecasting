@@ -1,6 +1,6 @@
 from datetime import date, datetime, timezone
 
-from snowforecast.config import load_config
+from snowforecast.config import children, load_config
 from snowforecast.ranges import quick_pick
 from snowforecast.sources import bc_pillows, nws, openmeteo
 from snowforecast.store import Value, connect, upsert_values
@@ -20,7 +20,9 @@ def test_quick_picks():
 
 def test_config_loads_all_areas():
     cfg = load_config()
-    assert set(cfg.areas) == {"revelstoke", "golden", "valemount", "blue_river", "mcbride", "sicamous", "whistler", "hyder"}
+    top = {a.id for a in cfg.areas.values() if not a.parent}
+    assert top == {"revelstoke", "golden", "valemount", "blue_river", "mcbride", "sicamous", "whistler", "hyder"}
+    assert {a.id for a in children(cfg, "revelstoke")} == {"revelstoke_boulder", "revelstoke_frisby", "revelstoke_joss"}
     assert cfg.areas["hyder"].nws_point is not None
 
 
@@ -79,13 +81,13 @@ def test_summarize_and_range(tmp_path):
     conn = connect(tmp_path / "t.db")
     conn.executescript(AREA_DAILY)
     vals = [
-        Value("revelstoke", TODAY, "open-meteo", "gem_global", "snowfall_cm", 10, "cm", "forecast"),
-        Value("revelstoke", TODAY, "open-meteo", "ecmwf_ifs025", "snowfall_cm", 20, "cm", "forecast"),
-        Value("revelstoke", date(2026, 12, 1), "open-meteo", "gem_global", "snowfall_cm", 4, "cm", "estimate"),
-        Value("revelstoke", date(2026, 12, 1), "bc-pillow", "2A06P", "snow_depth_change_cm", 7, "cm", "observed"),
+        Value("golden", TODAY, "open-meteo", "gem_global", "snowfall_cm", 10, "cm", "forecast"),
+        Value("golden", TODAY, "open-meteo", "ecmwf_ifs025", "snowfall_cm", 20, "cm", "forecast"),
+        Value("golden", date(2026, 12, 1), "open-meteo", "gem_global", "snowfall_cm", 4, "cm", "estimate"),
+        Value("golden", date(2026, 12, 1), "bc-pillow", "2A06P", "snow_depth_change_cm", 7, "cm", "observed"),
     ]
     upsert_values(conn, vals, TODAY)
-    summarize_area(conn, cfg, "revelstoke", TODAY)
+    summarize_area(conn, cfg, "golden", TODAY)
     rows = {r["valid_date"]: dict(r) for r in conn.execute("SELECT * FROM area_daily")}
     today = rows[TODAY.isoformat()]
     # weights: gdps 1.0, ecmwf 1.5 -> (10 + 30) / 2.5 = 16
@@ -101,3 +103,20 @@ def test_outlook_categorize():
     assert cat == "above" and p == 80.0 and probs["below"] == 20.0
     cat, _, _ = categorize([10, 100, 200], lower=50, upper=150)
     assert cat == "none"
+
+
+def test_parent_pools_spot_models(tmp_path):
+    cfg = load_config()
+    conn = connect(tmp_path / "t.db")
+    conn.executescript(AREA_DAILY)
+    vals = [
+        # The parent's own point is ignored once it has spots.
+        Value("revelstoke", TODAY, "open-meteo", "gem_global", "snowfall_cm", 99, "cm", "forecast"),
+        Value("revelstoke_boulder", TODAY, "open-meteo", "gem_global", "snowfall_cm", 10, "cm", "forecast"),
+        Value("revelstoke_frisby", TODAY, "open-meteo", "gem_global", "snowfall_cm", 20, "cm", "forecast"),
+        Value("revelstoke_joss", TODAY, "open-meteo", "gem_global", "snowfall_cm", 30, "cm", "forecast"),
+    ]
+    upsert_values(conn, vals, TODAY)
+    summarize_area(conn, cfg, "revelstoke", TODAY)
+    row = dict(conn.execute("SELECT * FROM area_daily WHERE area_id='revelstoke'").fetchone())
+    assert (row["snow_cm"], row["snow_low_cm"], row["snow_high_cm"], row["models_used"]) == (20.0, 10, 30, 3)

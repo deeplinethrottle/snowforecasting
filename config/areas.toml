@@ -9,14 +9,49 @@
 #   timezone       local day boundaries for "Today", "Yesterday" etc.
 #   avalanche_advice  optional: what riders should check for avalanche info
 #                  (default: the Avalanche Canada forecast at avalanche.ca)
+#   parent         optional: makes this a riding spot inside another area.
+#                  The parent's snow, temperature and wind blend pools the
+#                  models from all of its spots; each spot also keeps its own
+#                  forecast, avalanche rating and AI outlook.
 #   nws_point      optional US point for the US National Weather Service
 #                  (only Hyder, since NWS does not cover Canada)
 
 [areas.revelstoke]
 name = "Revelstoke"
+spot = "Boulder Mountain, Frisby Ridge, Joss Mountain"
+lat = 51.055
+lon = -118.07
+elevation_m = 1900
+timezone = "America/Vancouver"
+province = "BC"
+
+# Revelstoke riding spots. Revelstoke's own numbers blend all three.
+[areas.revelstoke_boulder]
+name = "Boulder Mountain"
+parent = "revelstoke"
 spot = "Boulder Mountain"
 lat = 51.055
 lon = -118.07
+elevation_m = 1900
+timezone = "America/Vancouver"
+province = "BC"
+
+[areas.revelstoke_frisby]
+name = "Frisby Ridge"
+parent = "revelstoke"
+spot = "Frisby Ridge"
+lat = 51.12
+lon = -118.24
+elevation_m = 1900
+timezone = "America/Vancouver"
+province = "BC"
+
+[areas.revelstoke_joss]
+name = "Joss Mountain"
+parent = "revelstoke"
+spot = "Joss Mountain"
+lat = 50.93
+lon = -118.47
 elevation_m = 1900
 timezone = "America/Vancouver"
 province = "BC"
