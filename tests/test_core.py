@@ -20,7 +20,7 @@ def test_quick_picks():
 
 def test_config_loads_all_areas():
     cfg = load_config()
-    assert set(cfg.areas) == {"revelstoke", "golden", "valemount", "blue_river", "mcbride", "whistler", "hyder"}
+    assert set(cfg.areas) == {"revelstoke", "golden", "valemount", "blue_river", "mcbride", "sicamous", "whistler", "hyder"}
     assert cfg.areas["hyder"].nws_point is not None
 
 

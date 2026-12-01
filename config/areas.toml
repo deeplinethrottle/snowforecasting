@@ -55,6 +55,17 @@ elevation_m = 1900
 timezone = "America/Vancouver"
 province = "BC"
 
+[areas.sicamous]
+name = "Sicamous"
+# Forecast at Eagle Pass, the main sled area. Owlshead (south of town) and
+# Blue Lake ride at similar elevations but can get less snow than Eagle Pass.
+spot = "Eagle Pass, Owlshead, Blue Lake"
+lat = 50.98
+lon = -118.55
+elevation_m = 1900
+timezone = "America/Vancouver"
+province = "BC"
+
 [areas.whistler]
 name = "Whistler"
 spot = "Brandywine"
