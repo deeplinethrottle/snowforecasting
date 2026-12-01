@@ -107,3 +107,34 @@ because no official avalanche forecast covers it.
 Areas with riding spots (for example Revelstoke: Boulder, Frisby, Joss) get one
 outlook that compares the spots; each spot's page shows that outlook with its
 own line highlighted. Spots do not cost extra API calls.
+
+## 6. Visitor stats (GoatCounter)
+
+The dashboard sends anonymous page views to [GoatCounter](https://www.goatcounter.com),
+a free, open-source analytics service. It sets no cookies and does not store IP
+addresses; it uses the IP only for a moment to look up the visitor's country and
+province/state. That keeps us clear of Canadian privacy rules (PIPEDA) without
+a cookie banner.
+
+One-time setup (about 3 minutes):
+
+1. Go to <https://www.goatcounter.com/signup>.
+2. For **Code** enter `deeplinethrottle`. It must be exactly this, because the
+   dashboard sends its counts to `https://deeplinethrottle.goatcounter.com`.
+   (If that code is taken, pick another and change the `data-goatcounter` URL
+   near the top of `site/index.html` to match.)
+3. For **Site domain** enter `deeplinethrottle.github.io` (or your custom domain).
+4. Enter your email and a password, then confirm the email GoatCounter sends.
+
+Counting starts on the next visit. Sign in at
+<https://deeplinethrottle.goatcounter.com> to see:
+
+- **Pages**: visits per day for the dashboard.
+- **Events** (paths starting `area/`, `spot/`, `when/`): which riding areas,
+  riding spots and date picks people tap, for example `spot/revelstoke_frisby`.
+- **Locations**: visitors by country; click a country for provinces/states.
+- **Referrers**, **Browsers**, **Systems**, **Sizes**: where visitors came from
+  (Instagram, Facebook, Google…) and phone vs desktop.
+
+Visits from `localhost` are not counted. To skip your own visits, open
+`https://deeplinethrottle.goatcounter.com/ignore` once on each of your devices.
