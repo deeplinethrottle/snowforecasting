@@ -54,7 +54,7 @@ h2{font:800 26px/1.1 'Barlow Condensed',sans-serif;margin:0 0 4px}
 .board .r.kid .nm{padding-left:14px;font-weight:500;font-size:14px;border-left:2px solid var(--snow2)}
 .board .r.kid .bar{height:10px;top:6px;background:var(--snow2)}
 .board .r.kid .val b{font-size:19px}
-.spots{margin-top:12px}
+.spots{margin-top:14px;margin-bottom:4px}
 .board .nm{font-weight:600;line-height:1.2}.board .nm small{display:block;font-weight:400;color:var(--muted);font-size:13px}
 .track{position:relative;height:22px}
 .bar{position:absolute;left:0;top:3px;height:16px;background:var(--snow);border-radius:0 4px 4px 0}
@@ -284,8 +284,8 @@ function renderDetail(){
         <div class="stat"><b>${cm(tc.snow_depth_cm)}${tc.snow_depth_cm!=null?' cm':''}</b><span>snow depth (pillow)</span></div>
         <div class="stat"><b>${tc.freezing_level_m!=null?Math.round(tc.freezing_level_m)+' m':'–'}</b><span>freezing level today</span></div>
       </div></div>
-    ${aiPanel(a)}
     ${spotRow}
+    ${aiPanel(a)}
     <div class="fig" id="fig"><svg></svg></div>
     <div class="legend"><span><i style="background:var(--snow)"></i>Forecast</span><span><i style="background:var(--snow2)"></i>Observed / estimated</span><span><i style="background:var(--brand)"></i>Today</span><span>|—| model range</span></div>
     ${outl.length ? `<div class="outlook panel"><h2>Monthly outlook</h2>${outl.map(o=>`<p><b>${esc(fmt(o.period_start,{month:'long',timeZone:'UTC'}))} ${o.variable==='precip'?'snowfall / precipitation':'temperature'}:</b> ${esc(word[o.category]||o.category)}${o.probability!=null&&o.category!=='none'?` (${Math.round(o.probability)}% chance)`:''}</p>`).join('')}<p class="note">Beyond 16 days we compare the ECMWF seasonal ensemble with 30 years of history at this spot instead of giving centimetres.</p></div>`:''}
