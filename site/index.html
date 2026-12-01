@@ -202,7 +202,8 @@ function render(){
   }).join('');
 
   const d0 = today();
-  const avy = areas.map(a => { const r = (a.avalanche||[]).find(x=>x.valid_date===d0) || (a.avalanche||[])[0];
+  const avyDay = S.areas.flatMap(a=>a.avalanche||[]).map(x=>x.valid_date).filter(d=>d>=d0).sort()[0];
+  const avy = areas.map(a => { const r = (a.avalanche||[]).find(x=>x.valid_date===avyDay);
     return `<div class="a"><div>${r?.url?`<a href="${esc(r.url)}">${esc(a.name)}</a>`:esc(a.name)}</div>${dg(r?.alpine)}${dg(r?.treeline)}${dg(r?.below_treeline)}</div>`; }).join('');
 
   $('app').innerHTML = `
@@ -214,7 +215,7 @@ function render(){
         <div class="legend"><span><i style="background:var(--snow)"></i>Best estimate</span><span>|—| Low to high across models</span><span>Confidence ${confDots('high')} high ${confDots('medium')} medium ${confDots('low')} low</span></div>
         ${partial ? `<p class="note">Some of these dates are beyond the 16-day model range, so totals cover only the days we have. See the monthly outlook below for the rest.</p>`:''}
       </section>
-      <aside class="panel"><h2>Avalanche danger today</h2>
+      <aside class="panel"><h2>Avalanche danger${avyDay ? ', ' + esc(avyDay===d0 ? 'today' : fmt(avyDay)) : ''}</h2>
         <div class="avy"><div class="a h"><div></div><div>Alpine</div><div>Treeline</div><div>Below</div></div>${avy}</div>
         <p class="note">From Avalanche Canada. Hyder is outside their forecast areas. Tap an area for the full bulletin.</p>
       </aside>
