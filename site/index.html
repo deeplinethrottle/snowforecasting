@@ -13,97 +13,113 @@
      Admin view: https://deeplinethrottle.goatcounter.com (see docs/SETUP.md, section 6). -->
 <script data-goatcounter="https://deeplinethrottle.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <style>
-/* VOICE work: a rider's snow report, dense and exact
-   IDEA the trailhead snow board: every area ranked by fresh snow, then one area day by day
-   PICTURE ranked bars with low-high whiskers for all areas; a daily snow chart for the focused area
-   COLOUR white / near-black, glacier blue snow, throttle red for the brand and "today"
-   TYPE Barlow Condensed for display and figures + Inter for text
-   LAYOUT laptop: brand bar, filters, finding + ranked board beside avalanche; daily chart full width; table. phone: stacked in that order */
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0c0f14);--ink:light-dark(#0d1117,#eef2f7);--muted:light-dark(#5a6472,#9aa6b5);
---rule:light-dark(#e3e7ec,#232a34);--panel:light-dark(#f4f6f9,#141a22);
---snow:light-dark(#1d5fd0,#5c9bff);--snow2:light-dark(#a9bfe3,#3a5a8c);--range:light-dark(#0d1117,#eef2f7);
---brand:#d7261e;--brandink:#ffffff}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
+/* Brand: DeepLineThrottle "Respect The Send" look, shared with the Instagram Snow Report (snowforecast/social).
+   Night-blue background, white condensed titles with one glowing orange word, wide-tracked small caps,
+   orange rules, navy cards with an orange edge. Barlow Condensed for display and figures, Inter for text.
+   Layout: laptop has filters, finding + ranked board beside map and avalanche, daily chart, table. Phone stacks them. */
+:root{color-scheme:dark;
+--bg:#111626;--bg2:#0b0f1c;--ink:#f4f6fa;--muted:#8f9bb8;
+--rule:#262f49;--panel:#181f36;--card:rgba(24,31,54,.86);--slate:#404c6a;
+--snow:#e2e8f4;--snow2:#6f7fa6;--range:#f4f6fa;
+--brand:#fe692a;--brandink:#ffffff;--glow:0 0 18px rgba(254,105,42,.55)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 .pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
-header{background:#0d1117;color:#fff;padding-block:12px;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
-header .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.mark{display:flex;align-items:center;gap:10px;font:800 24px/1 'Barlow Condensed',sans-serif;letter-spacing:.01em;text-transform:uppercase}
-.mark img{height:34px}
-.mark b{background:var(--brand);color:var(--brandink);padding:3px 7px 2px;border-radius:3px}
-header .upd{margin-left:auto;font-size:13px;color:#b7c0cc}
-.filters{border-bottom:1px solid var(--rule);padding-block:12px;position:sticky;top:0;background:var(--bg);z-index:5}
+a{color:inherit}
+/* Hero header over the night sled photo */
+header{position:relative;color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:22px;
+  background:linear-gradient(180deg,rgba(17,22,38,.72),rgba(17,22,38,.55) 45%,var(--bg)),url(bg-sled-night.jpg) center 38%/cover no-repeat,var(--bg2);overflow:hidden}
+header .wrap{position:relative}
+.topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:block;height:72px;width:auto}
+.logo-fallback{font:800 22px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.logo-fallback b{color:var(--brand)}
+header .upd{margin-left:auto;font-size:13px;color:#c3cbe0;text-align:right}
+.hero{text-align:center;margin-top:10px}
+.kicker{font:600 13px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--muted);margin:0}
+.title{font:800 clamp(44px,8.5vw,88px)/.95 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.005em;margin:6px 0 4px;color:var(--ink)}
+.title em{font-style:normal;color:var(--brand);text-shadow:var(--glow)}
+.ruled{display:flex;align-items:center;justify-content:center;gap:18px;font:600 clamp(13px,1.8vw,17px)/1 'Barlow Condensed',sans-serif;letter-spacing:.38em;text-transform:uppercase;color:var(--ink);margin:6px 0 0}
+.ruled::before,.ruled::after{content:"";height:2px;width:min(140px,14vw);background:var(--brand)}
+/* Filters */
+.filters{border-bottom:1px solid var(--rule);padding-block:12px;position:sticky;top:0;background:rgba(17,22,38,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:5}
 .filters .wrap{display:grid;gap:8px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.row .lab{font-size:13px;color:var(--muted);width:4.5em}
-.chip{font:500 14px/1 Inter,sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:9px 12px;border-radius:999px;cursor:pointer;min-height:36px}
-.chip:hover{border-color:var(--muted)}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.chip:focus-visible,input:focus-visible{outline:2px solid var(--snow);outline-offset:2px}
-input[type=date]{font:16px Inter,sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:8px;padding:5px 8px}
-main{padding-block:20px 48px}
-h1{font:800 clamp(30px,4.6vw,46px)/1.05 'Barlow Condensed',sans-serif;letter-spacing:-.01em;margin:0 0 4px}
-.sub{color:var(--muted);margin:0 0 18px}
-h2{font:800 26px/1.1 'Barlow Condensed',sans-serif;margin:0 0 4px}
+.row .lab{font:600 13px/1 'Barlow Condensed',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);width:5.5em}
+.chip{font:500 14px/1 Inter,sans-serif;border:1px solid var(--slate);background:var(--panel);color:var(--ink);padding:9px 12px;border-radius:4px;cursor:pointer;min-height:36px}
+.chip:hover{border-color:var(--brand)}
+.chip[aria-pressed=true]{background:var(--brand);color:var(--brandink);border-color:var(--brand);font-weight:600}
+.chip:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+input[type=date]{font:16px Inter,sans-serif;border:1px solid var(--slate);background:var(--panel);color:var(--ink);border-radius:4px;padding:5px 8px;color-scheme:dark}
+/* Content */
+main{padding-block:24px 48px}
+h1{font:800 clamp(30px,4.6vw,46px)/1.05 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.005em;margin:0 0 6px}
+h1 em{font-style:normal;color:var(--brand);text-shadow:var(--glow)}
+.sub{color:var(--muted);margin:0 0 20px}
+h2{font:800 24px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}
+section > h2,.dhead h2{display:flex;align-items:center;gap:12px}
+section > h2::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(--brand),transparent)}
 .top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
-.board .r{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--rule);cursor:pointer;border-radius:6px}
+.board .r{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;padding:9px 8px;border-bottom:1px solid var(--rule);cursor:pointer;border-radius:4px;border-left:3px solid transparent}
 .board .r:hover,.board .r.on{background:var(--panel)}
+.board .r.on{border-left-color:var(--brand)}
 .board .r.kid{padding-block:5px;border-bottom:1px dashed var(--rule)}
-.board .r.kid .nm{padding-left:14px;font-weight:500;font-size:14px;border-left:2px solid var(--snow2)}
+.board .r.kid .nm{padding-left:14px;font-weight:500;font-size:14px;border-left:2px solid var(--slate)}
 .board .r.kid .bar{height:10px;top:6px;background:var(--snow2)}
 .board .r.kid .val b{font-size:19px}
 .spots{margin-top:14px;margin-bottom:4px}
 .board .nm{font-weight:600;line-height:1.2}.board .nm small{display:block;font-weight:400;color:var(--muted);font-size:13px}
 .track{position:relative;height:22px}
-.bar{position:absolute;left:0;top:3px;height:16px;background:var(--snow);border-radius:0 4px 4px 0}
-.whisk{position:absolute;top:10px;height:2px;background:var(--range);opacity:.55}
-.whisk::before,.whisk::after{content:"";position:absolute;top:-5px;width:2px;height:12px;background:var(--range)}
+.bar{position:absolute;left:0;top:3px;height:16px;background:var(--snow);border-radius:0 3px 3px 0}
+.whisk{position:absolute;top:10px;height:2px;background:var(--brand);opacity:.7}
+.whisk::before,.whisk::after{content:"";position:absolute;top:-5px;width:2px;height:12px;background:var(--brand)}
 .whisk::before{left:0}.whisk::after{right:0}
 .val{text-align:right;white-space:nowrap}
-.val b{font:800 24px/1 'Barlow Condensed',sans-serif}
+.val b{font:800 26px/1 'Barlow Condensed',sans-serif}
 .val .rg{display:block;font-size:13px;color:var(--muted)}
 .conf{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}
-.conf i{width:6px;height:6px;border-radius:50%;background:var(--snow)}.conf i.off{background:var(--rule)}
+.conf i{width:6px;height:6px;border-radius:50%;background:var(--brand)}.conf i.off{background:var(--slate)}
 .note{font-size:13px;color:var(--muted);margin-top:10px}
-.panel{background:var(--panel);border-radius:10px;padding:16px}
+.panel{background:var(--card);border-radius:4px;padding:16px;box-shadow:inset 4px 0 var(--brand)}
 .avy{display:grid;gap:8px;margin-top:8px}
 .avy .a{display:grid;grid-template-columns:7.5em repeat(3,minmax(0,1fr));gap:4px;align-items:center;font-size:13px}
-.avy .h{color:var(--muted)}
-.dg{border-radius:4px;padding:5px 4px;text-align:center;font-weight:600;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avy .h{color:var(--muted);font:600 12px/1 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.dg{border-radius:3px;padding:5px 4px;text-align:center;font-weight:600;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .d1{background:#52ba4a}.d2{background:#fff300}.d3{background:#f79218}.d4{background:#ef1c29;color:#fff}.d5{background:#1a1a1a;color:#fff;outline:1px solid #888}.d0{background:var(--rule);color:var(--muted);font-weight:400}
-.detail{margin-top:34px}
+.detail{margin-top:38px;padding-top:8px;border-top:2px solid var(--brand)}
 .dhead{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+.dhead h2{font-size:clamp(28px,3.6vw,38px)}
 .stats{display:flex;flex-wrap:wrap;gap:6px 26px}
-.stat b{display:block;font:800 30px/1 'Barlow Condensed',sans-serif}.stat span{font-size:13px;color:var(--muted)}
+.stat b{display:block;font:800 32px/1 'Barlow Condensed',sans-serif}.stat span{font:600 12px/1.3 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.stat:first-child b{color:var(--brand);text-shadow:var(--glow)}
 .fig{position:relative;height:300px;margin-top:12px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fig text{font:13px Inter,sans-serif;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-top:6px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:5px}
-.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:8px 10px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-100%);z-index:3}
+.legend .conf i{width:6px;height:6px;border-radius:50%;margin:0;vertical-align:middle}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:8px 10px;border-radius:4px;white-space:nowrap;transform:translate(-50%,-100%);z-index:3}
 .scroll{overflow-x:auto;margin-top:18px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
-th{font-weight:600;color:var(--muted);font-size:13px}
+th{font:600 12px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 th:first-child,td:first-child{text-align:left}
-td.today{box-shadow:inset 3px 0 var(--brand)}
+td.today{box-shadow:inset 3px 0 var(--brand);color:var(--brand);font-weight:600}
 .tnum{font-variant-numeric:tabular-nums}
 .outlook{margin-top:14px}
 .outlook p{margin:4px 0}
-footer{border-top:1px solid var(--rule);padding-block:18px;font-size:13px;color:var(--muted)}
-footer a,.sub a,.note a{color:inherit}
+footer{border-top:2px solid var(--brand);background:var(--bg2);padding-block:22px;font-size:13px;color:var(--muted)}
+footer .brandline{font:600 13px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.3em;text-transform:uppercase;color:var(--ink);margin:0 0 8px}
+footer .brandline span{color:var(--muted)}
 .empty{padding:40px 0;color:var(--muted)}
-.ai{margin:18px 0 22px;border-left:4px solid var(--brand)}
-.ai .tag{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
-.ai h3{font:800 24px/1.15 'Barlow Condensed',sans-serif;margin:4px 0 8px}
+.ai{margin:18px 0 22px}
+.ai .tag{font:600 12px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--brand)}
+.ai h3{font:800 26px/1.15 'Barlow Condensed',sans-serif;margin:4px 0 8px}
 .ai p{margin:0 0 10px;max-width:70ch}
 .ai ul{margin:0 0 10px;padding-left:1.2em}.ai li{margin-bottom:4px}
-.ai li.here{background:var(--bg);border-radius:4px;padding:2px 6px;margin-left:-6px}
+.ai li.here{background:rgba(254,105,42,.12);border-radius:3px;padding:2px 6px;margin-left:-6px}
 .ai .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:4px 24px}
 .side{display:grid;gap:16px}
 .mapwrap{padding:0;overflow:hidden}
@@ -111,20 +127,30 @@ footer a,.sub a,.note a{color:inherit}
 .maphead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:12px 16px 8px}
 .maphead h2{margin:0}
 .mapkey{display:flex;align-items:center;gap:8px;padding:8px 16px 12px;font-size:13px;color:var(--muted);flex-wrap:wrap}
-.mapkey .ramp{width:90px;height:10px;border-radius:5px;background:linear-gradient(90deg,#dbe7fb,#0b3d91)}
-.pin{display:grid;place-items:center;border-radius:50%;font:800 15px/1 'Barlow Condensed',sans-serif;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.45);cursor:pointer}
-.pin.on{outline:3px solid var(--brand);outline-offset:1px}
+.mapkey .ramp{width:90px;height:10px;border-radius:5px;background:linear-gradient(90deg,#404c6a,#e2e8f4)}
+.pin{display:grid;place-items:center;border-radius:50%;font:800 15px/1 'Barlow Condensed',sans-serif;border:2px solid #111626;box-shadow:0 1px 4px rgba(0,0,0,.6);cursor:pointer}
+.pin.on{outline:3px solid var(--brand);outline-offset:1px;box-shadow:var(--glow)}
 .pin.dim{opacity:.35}
 .leaflet-container{font:13px Inter,system-ui,sans-serif}
-.leaflet-popup-content a{color:#1d5fd0}
+.leaflet-popup-content a{color:#c2410c}
+.leaflet-tooltip,.leaflet-popup-content-wrapper{color:#111626}
 @media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}#map{height:340px}}
-@media(max-width:600px){.board .r{grid-template-columns:6.8em minmax(0,1fr) 6.2em}.row .lab{width:100%}table{font-size:13px}th,td{padding:6px 5px}.fig{height:240px}.filters{position:static}}
+@media(max-width:600px){.board .r{grid-template-columns:6.8em minmax(0,1fr) 6.2em}.row .lab{width:100%}table{font-size:13px}th,td{padding:6px 5px}.fig{height:240px}.filters{position:static}
+  .logo{height:56px}header .upd{width:100%;text-align:left;margin-left:0}.kicker{letter-spacing:.22em;font-size:12px}.ruled{letter-spacing:.26em;gap:12px}}
 </style>
 </head>
 <body>
 <header class="pad"><div class="wrap">
-  <div class="mark"><img src="logo.png" alt="" onerror="this.remove()"><span>DeepLine<b>Throttle</b></span><span style="font-weight:600;color:#b7c0cc">Snow forecast</span></div>
-  <div class="upd" id="upd"></div>
+  <div class="topbar">
+    <a href="https://deeplinethrottle.com" aria-label="DeepLine Throttle home"><img class="logo" src="logo.png" alt="DeepLine Throttle" width="480" height="352"
+      onerror="this.outerHTML='<span class=&quot;logo-fallback&quot;>DeepLine <b>Throttle</b></span>'"></a>
+    <div class="upd" id="upd"></div>
+  </div>
+  <div class="hero">
+    <p class="kicker">DeepLine Throttle presents</p>
+    <p class="title">Snow <em>Forecast</em></p>
+    <p class="ruled">AB · BC · AK</p>
+  </div>
 </div></header>
 
 <section class="filters pad"><div class="wrap">
@@ -138,6 +164,7 @@ footer a,.sub a,.note a{color:inherit}
 <main class="pad"><div class="wrap" id="app"><p class="empty">Loading the latest forecast…</p></div></main>
 
 <footer class="pad"><div class="wrap">
+  <p class="brandline">DeepLine Throttle <span>· Respect the send · <a href="https://deeplinethrottle.com">deeplinethrottle.com</a> · <a href="https://instagram.com/deeplinethrottle">@deeplinethrottle</a></span></p>
   Blended from HRDPS, RDPS, GDPS, ECMWF, GFS, ICON and UK Met Office models (via Open-Meteo), US National Weather Service, BC snow pillows (Province of British Columbia) and ECCC precipitation analysis. Contains information from Environment and Climate Change Canada. Avalanche ratings from <a href="https://avalanche.ca">Avalanche Canada</a>: always read the full forecast before riding.
 </div></footer>
 
@@ -229,9 +256,10 @@ function render(){
   const label = st.pick ? PICKS.find(p=>p[0]===st.pick)[1] : 'Selected dates';
   const span = st.from===st.to ? fmt(st.from) : `${fmt(st.from)} to ${fmt(st.to)}`;
   const best = tots[0];
-  const finding = !best || best.t.snow == null ? `No snow numbers for ${label.toLowerCase()} yet`
-    : st.area==='all' ? `${best.a.name} leads with ${cm(best.t.snow)} cm ${best.t.forecast && !best.t.observed ? 'forecast' : ''}`
-    : `${best.a.name}: ${cm(best.t.snow)} cm ${best.t.forecast && !best.t.observed ? 'forecast' : ''}`;
+  const fc = best && best.t.forecast && !best.t.observed ? ' forecast' : '';
+  const finding = !best || best.t.snow == null ? esc(`No snow numbers for ${label.toLowerCase()} yet`)
+    : st.area==='all' ? `${esc(best.a.name)} leads with <em>${cm(best.t.snow)} cm</em>${fc}`
+    : `${esc(best.a.name)}: <em>${cm(best.t.snow)} cm</em>${fc}`;
   const partial = tots.some(x => x.t.have < x.t.days);
 
   const row = ({a,t}, kid) => {
@@ -250,7 +278,7 @@ function render(){
     return `<div class="a"><div>${r?.url?`<a href="${esc(r.url)}">${esc(a.name)}</a>`:esc(a.name)}</div>${dg(r?.alpine)}${dg(r?.treeline)}${dg(r?.below_treeline)}</div>`; }).join('');
 
   $('app').innerHTML = `
-    <h1>${esc(finding)}</h1>
+    <h1>${finding}</h1>
     <p class="sub">${esc(label)}, ${esc(span)}. Fresh snow at riding elevation, blended from up to 8 models and observations.</p>
     <div class="top">
       <section><h2>Snowfall by area</h2>
@@ -342,7 +370,7 @@ function drawChart(a, days, byDay){
     for(let v=0; v<=top; v+=step) s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
     days.forEach((d,i) => {
       const r = byDay[d] || {}, x = m.l + i*bw + gap/2, w = bw-gap, cx = x + w/2;
-      if(d === a.today) s += `<rect x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${H-m.t-m.b}" fill="var(--brand)" opacity=".08"/>`;
+      if(d === a.today) s += `<rect x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${H-m.t-m.b}" fill="var(--brand)" opacity=".14"/>`;
       if(r.snow_cm != null && r.snow_cm > 0){ const h = y(0)-y(r.snow_cm);
         s += `<path d="M${x},${y(0)}V${y(r.snow_cm)+Math.min(4,h)}q0,-${Math.min(4,h)} ${Math.min(4,w/2)},-${Math.min(4,h)}H${x+w-Math.min(4,w/2)}q${Math.min(4,w/2)},0 ${Math.min(4,w/2)},${Math.min(4,h)}V${y(0)}Z" fill="${r.basis==='forecast'?'var(--snow)':'var(--snow2)'}"/>`; }
       if(r.snow_high_cm != null && r.snow_high_cm > (r.snow_low_cm ?? 0)) s += `<path d="M${cx},${y(r.snow_low_cm??0)}V${y(r.snow_high_cm)}M${cx-4},${y(r.snow_high_cm)}h8M${cx-4},${y(r.snow_low_cm??0)}h8" stroke="var(--range)" stroke-width="1.5" opacity=".6" fill="none"/>`;
@@ -371,7 +399,7 @@ const mapBox = document.createElement('div'); mapBox.id = 'map';
 const pinAreas = () => S.areas.filter(a => !kidsOf(a.id).length);   // spots, plus areas without spots
 const pinMax = () => Math.max(5, ...pinAreas().map(a => total(a.id, st.from, st.to).snow ?? 0));
 const snowColor = (v, max) => { const p = Math.round(100 * Math.min(1, Math.sqrt((v||0)/max)));
-  return [`color-mix(in oklab, #0b3d91 ${p}%, #dbe7fb)`, p > 45 ? '#fff' : '#0d1117']; };
+  return [`color-mix(in oklab, #e2e8f4 ${p}%, #404c6a)`, p > 55 ? '#111626' : '#fff']; };
 const DCOL = ['#c7ccd3','#52ba4a','#fff300','#f79218','#ef1c29','#1a1a1a'];
 
 function initMap(){
@@ -389,7 +417,7 @@ function initMap(){
   STNS = L.layerGroup();
   const seen = new Set();
   S.areas.forEach(a => (a.stations||[]).forEach(s => { if(s.lat==null || seen.has(s.station_id)) return; seen.add(s.station_id);
-    L.circleMarker([s.lat, s.lon], {radius:5, color:'#fff', weight:1.5, fillColor:'#0d1117', fillOpacity:.9})
+    L.circleMarker([s.lat, s.lon], {radius:5, color:'#fff', weight:1.5, fillColor:'#fe692a', fillOpacity:.95})
       .bindTooltip(`Snow pillow ${esc(s.name||s.station_id)}${s.elevation_m?' · '+Math.round(s.elevation_m)+' m':''}`).addTo(STNS); }));
   const over = {}; if(AVYGEO?.features?.length) over['Avalanche danger (alpine)'] = AVYLAYER; if(seen.size) over['Snow pillow stations'] = STNS;
   L.control.layers({'Terrain':topo, 'Satellite':sat}, over, {position:'topright'}).addTo(MAP);
