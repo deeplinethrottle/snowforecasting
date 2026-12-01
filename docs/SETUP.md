@@ -160,3 +160,7 @@ Visits from `localhost` are not counted. To skip your own visits, open
 ## 7. Members area (free teaser + sign-in)
 
 See [MEMBERS.md](MEMBERS.md): Supabase account, keys, email sending, admin page and privacy notes.
+
+## 8. Instagram Snow Reports
+
+Reels, Stories and automatic posting: see [INSTAGRAM.md](INSTAGRAM.md).

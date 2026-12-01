@@ -1,0 +1,94 @@
+name: Post Snow Report to Instagram
+
+# Posts the day's Snow Report Reel and Story that the dashboard site is
+# serving under /social/ (rendered by "Publish dashboard" after every
+# collection). Setup: docs/INSTAGRAM.md.
+#
+# Scheduled posting only happens when the repository variable
+# INSTAGRAM_AUTOPOST is "true". Running it by hand always works.
+on:
+  schedule:
+    - cron: "0 14 * * *"    # 7:00 AM Alberta (MST), after the 5 AM collection
+    - cron: "30 15 * * 1"   # Mondays: renew the Instagram token (optional)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only check the setup; post nothing"
+        type: boolean
+        default: true
+      what:
+        description: "What to post"
+        type: choice
+        options: [reel and story, reel only, story only]
+        default: reel and story
+      force:
+        description: "Post even if today's report is already on Instagram"
+        type: boolean
+        default: false
+
+concurrency:
+  group: instagram
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SITE: ${{ vars.DASHBOARD_URL || 'https://snow.deeplinethrottle.com' }}
+
+jobs:
+  post:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.schedule == '0 14 * * *' && vars.INSTAGRAM_AUTOPOST == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -r requirements-social.txt
+      - name: Post
+        env:
+          IG_USER_ID: ${{ vars.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_API_HOST: ${{ vars.IG_API_HOST }}
+        run: |
+          args=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then args="$args --dry-run"; fi
+          if [ "${{ inputs.force }}" = "true" ]; then args="$args --force"; fi
+          case "${{ inputs.what }}" in
+            "reel only") args="$args --reel-only" ;;
+            "story only") args="$args --story-only" ;;
+          esac
+          python -m snowforecast.social post --site "$SITE" $args
+
+  renew-token:
+    # Instagram Login tokens last 60 days. With a GH_SECRETS_TOKEN secret
+    # (a fine-grained token allowed to write this repo's secrets) this renews
+    # IG_ACCESS_TOKEN every Monday. Without it the job does nothing.
+    if: github.event.schedule == '30 15 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Renew
+        env:
+          IG_USER_ID: ${{ vars.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_SECRETS_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ] || [ -z "$IG_ACCESS_TOKEN" ]; then
+            echo "::notice::GH_SECRETS_TOKEN or IG_ACCESS_TOKEN not set; renew the Instagram token by hand every ~50 days"
+            exit 0
+          fi
+          new=$(python -c "from snowforecast.social.instagram import Instagram; print(Instagram.from_env().refresh_token()[0])")
+          echo "::add-mask::$new"
+          printf '%s' "$new" | gh secret set IG_ACCESS_TOKEN --repo "${{ github.repository }}"
+          echo "::notice::Instagram token renewed for another 60 days"

@@ -9,7 +9,7 @@ on:
     types: [completed]
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", ".github/workflows/pages.yml", "snowforecast/social/**", "config/social.toml", "assets/**"]
   workflow_dispatch:
 
 permissions:
@@ -52,6 +52,28 @@ jobs:
         run: |
           python3 -c 'import json, os; c = {k: os.environ.get(k, "").strip() for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "CONTACT_EMAIL")}; print("window.SNOW_CONFIG = " + json.dumps({"supabaseUrl": c["SUPABASE_URL"], "supabaseAnonKey": c["SUPABASE_ANON_KEY"], "contactEmail": c["CONTACT_EMAIL"]}) + ";")' > _site/config.js
           sed 's/"supabaseAnonKey": "[^"]*"/"supabaseAnonKey": "…"/' _site/config.js
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-social.txt
+      - name: Render the Snow Report Reel and Story
+        # Served at <site>/social/ (preview page, reel.mp4, story.png, caption).
+        # A failure here never blocks the dashboard.
+        continue-on-error: true
+        env:
+          SOCIAL_SHOW_AVALANCHE: ${{ vars.SOCIAL_SHOW_AVALANCHE }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          pip install -q -r requirements-social.txt
+          # With the members area on, the public data is only the teaser: render
+          # from the full exports in private storage instead (never published here).
+          exports=_site/data
+          if [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] && python -m snowforecast.members fetch-exports "$RUNNER_TEMP/full" && [ -f "$RUNNER_TEMP/full/summary.json" ]; then
+            exports="$RUNNER_TEMP/full"
+          fi
+          python -m snowforecast.social render --exports "$exports" --out _site/social
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

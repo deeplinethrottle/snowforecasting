@@ -1,0 +1,4 @@
+# Snow Report Reels and Stories (python -m snowforecast.social)
+-r requirements.txt
+Pillow>=10.3
+imageio-ffmpeg>=0.5
