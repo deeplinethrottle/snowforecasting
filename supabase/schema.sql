@@ -46,6 +46,10 @@ alter table public.app_settings enable row level security;
 revoke insert, update, delete on public.profiles from anon, authenticated;
 revoke insert, update, delete on public.app_settings from anon, authenticated;
 revoke select on public.app_settings from anon;
+-- Newer Supabase projects don't expose new tables automatically, so grant
+-- read access explicitly (row level security below still limits each row).
+grant usage on schema public to authenticated;
+grant select on public.profiles, public.app_settings to authenticated;
 
 -- ---------- Helper checks ----------
 create or replace function public.is_admin()
