@@ -41,3 +41,23 @@ inside the free allowance for private repositories (2,000 minutes).
 Edit `config/areas.toml`. Each area has a `lat`, `lon` and `elevation_m` for
 the place people ride. To force a specific snow pillow, add
 `pillow_station = "2A06P"` (station code) to that area.
+
+## 4. The dashboard (GitHub Pages)
+
+The dashboard lives in `site/`. The **Publish dashboard** workflow
+(`.github/workflows/pages.yml`) copies it together with the latest
+`exports/` from the `data` branch and publishes it after every collection run,
+so it refreshes every 3 hours on its own.
+
+One-time setup:
+
+1. GitHub Pages is free for **public** repositories. For a private repository
+   it needs GitHub Pro or a paid organization plan.
+2. In GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Open **Actions → Publish dashboard → Run workflow** (or wait for the next collection).
+
+The address is `https://deeplinethrottle.github.io/snowforecasting/`.
+To use your own domain (for example `snow.deeplinethrottle.com`), add it under
+**Settings → Pages → Custom domain** and create the CNAME record it shows.
+
+To add your logo, put a `logo.png` (transparent, roughly 3:1) in `site/`.
