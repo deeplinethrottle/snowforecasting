@@ -10,14 +10,14 @@ fresh **DeepLineThrottle Snow Report**:
 | `cover.jpg` | Cover frame for the Reel |
 | `caption.txt` | The written snow report used as the caption on every post (copy-paste or auto-post): each area ranked with its total, models' range, the AI's call, best day, temperatures and per-spot totals, plus hashtags. Kept under Instagram's 2,200-character limit by dropping detail when needed |
 
-They are served at **<https://deeplinethrottle.github.io/snowforecasting/social/>**,
+They are served at **<https://snow.deeplinethrottle.com/social/>**,
 a preview page with download buttons and a "Copy caption" button.
 
 There are two ways to get them onto Instagram.
 
 ## Option A: post by hand (no setup)
 
-1. On your phone, open <https://deeplinethrottle.github.io/snowforecasting/social/>.
+1. On your phone, open <https://snow.deeplinethrottle.com/social/>.
 2. Tap **Download Reel** and **Download Story** (they land in Photos/Gallery).
 3. Tap **Copy caption**.
 4. In Instagram, post the Reel, paste the caption, and add a song from

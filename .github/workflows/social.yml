@@ -34,7 +34,7 @@ permissions:
   contents: read
 
 env:
-  SITE: ${{ vars.DASHBOARD_URL || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
+  SITE: ${{ vars.DASHBOARD_URL || 'https://snow.deeplinethrottle.com' }}
 
 jobs:
   post:

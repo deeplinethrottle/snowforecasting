@@ -69,7 +69,7 @@ To try it locally after a run: `cp -r data/exports site/data && python -m http.s
 After every dashboard publish, `python -m snowforecast.social render` draws a
 branded Reel (`reel.mp4`), Story (`story.png`) and caption from the same
 exports and the site serves them at
-https://deeplinethrottle.github.io/snowforecasting/social/ . The workflow
+https://snow.deeplinethrottle.com/social/ . The workflow
 `.github/workflows/social.yml` can post them to Instagram every morning.
 Setup and options: [docs/INSTAGRAM.md](docs/INSTAGRAM.md).
 

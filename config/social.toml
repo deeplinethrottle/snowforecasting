@@ -16,7 +16,7 @@ window_days = 3
 # Days in each area's bar chart.
 chart_days = 5
 # Where viewers find the full forecast (shown on the last slide and in the caption).
-dashboard_url = "deeplinethrottle.github.io/snowforecasting"
+dashboard_url = "snow.deeplinethrottle.com"
 # Avalanche Canada danger ratings in the media. Keep false until Avalanche
 # Canada has agreed to their use in DeepLineThrottle Reels and Stories.
 # The general "check avalanche.ca, carry beacon, shovel and probe" reminder

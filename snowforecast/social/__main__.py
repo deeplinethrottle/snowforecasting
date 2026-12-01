@@ -4,7 +4,7 @@
         Writes reel.mp4, story.png, cover.jpg, caption.txt, latest.json and a
         preview page index.html. Needs no Instagram account.
 
-    python -m snowforecast.social post --site https://deeplinethrottle.github.io/snowforecasting
+    python -m snowforecast.social post --site https://snow.deeplinethrottle.com
         Publishes the Reel and Story that the dashboard site is serving under
         /social/, if they are today's and not already posted. Needs IG_USER_ID
         and IG_ACCESS_TOKEN (see docs/INSTAGRAM.md). --dry-run only checks.
