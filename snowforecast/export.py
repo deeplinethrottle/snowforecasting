@@ -67,7 +67,7 @@ def export(conn, cfg: Config, out_dir: Path = EXPORT_DIR) -> Path:
         avy = _rows(conn, "SELECT valid_date, region, alpine, treeline, below_treeline, url, issued_at "
                           "FROM avalanche WHERE area_id = ? AND valid_date >= ? ORDER BY valid_date",
                     area.id, today.isoformat())
-        stations = _rows(conn, "SELECT source, station_id, name, elevation_m, distance_km FROM stations "
+        stations = _rows(conn, "SELECT source, station_id, name, lat, lon, elevation_m, distance_km FROM stations "
                                "WHERE area_id = ?", area.id)
         meta = {
             "id": area.id, "name": area.name, "spot": area.spot, "province": area.province,

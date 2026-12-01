@@ -120,3 +120,25 @@ def test_parent_pools_spot_models(tmp_path):
     summarize_area(conn, cfg, "revelstoke", TODAY)
     row = dict(conn.execute("SELECT * FROM area_daily WHERE area_id='revelstoke'").fetchone())
     assert (row["snow_cm"], row["snow_low_cm"], row["snow_high_cm"], row["models_used"]) == (20.0, 10, 30, 3)
+
+
+def test_avalanche_map_keeps_nearby_regions_with_ratings():
+    from snowforecast.avalanche_map import build
+    from snowforecast.config import load_config
+
+    cfg = load_config()
+    square = lambda x, y: {"type": "Polygon", "coordinates": [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]]}
+    areas = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "id": "near", "geometry": square(-118.5, 50.8)},
+        {"type": "Feature", "id": "far", "geometry": square(-70.0, 45.0)},
+    ]}
+    products = [{"area": {"id": "near"}, "url": "https://avalanche.ca/x",
+                 "report": {"title": "North Columbia", "dangerRatings": [
+                     {"date": {"value": "2026-12-01T00:00:00Z"},
+                      "ratings": {"alp": {"rating": {"value": "considerable"}}, "tln": {"rating": {"value": "moderate"}},
+                                  "btl": {"rating": {"value": "low"}}}}]}}]
+    geo = build(areas, products, cfg)
+    assert [f["properties"]["id"] for f in geo["features"]] == ["near"]
+    p = geo["features"][0]["properties"]
+    assert p["title"] == "North Columbia" and p["url"] == "https://avalanche.ca/x"
+    assert p["days"] == [{"date": "2026-12-01", "alpine": "considerable", "treeline": "moderate", "below_treeline": "low"}]
