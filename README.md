@@ -59,12 +59,14 @@ runs it every 3 hours and publishes to the `data` branch
 
 `site/index.html` is a single static page that reads `data/summary.json` and
 `data/areas/<id>.json`. It is published to GitHub Pages after every collection
-run: https://deeplinethrottle.github.io/snowforecasting/ (setup in
+run: https://snow.deeplinethrottle.com/ (setup in
 [docs/SETUP.md](docs/SETUP.md#4-the-dashboard-github-pages)).
 
 To try it locally after a run: `cp -r data/exports site/data && python -m http.server -d site`.
 
 Accounts, keys and permissions: [docs/SETUP.md](docs/SETUP.md).
+
+Free teaser and members sign-in (Supabase), admin page and privacy notice: [docs/MEMBERS.md](docs/MEMBERS.md).
 
 ## Tables
 

@@ -9,6 +9,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<!-- Members area (Supabase sign-in). Off until SUPABASE_URL / SUPABASE_ANON_KEY are set; see docs/MEMBERS.md. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="auth.js"></script>
 <!-- Visitor stats (GoatCounter): page views, referrers and visitor country/province. No cookies, no IP addresses stored.
      Admin view: https://deeplinethrottle.goatcounter.com (see docs/SETUP.md, section 6). -->
 <script data-goatcounter="https://deeplinethrottle.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -134,6 +138,13 @@ footer .brandline span{color:var(--muted)}
 .leaflet-container{font:13px Inter,system-ui,sans-serif}
 .leaflet-popup-content a{color:#c2410c}
 .leaflet-tooltip,.leaflet-popup-content-wrapper{color:#111626}
+.chip.lock{opacity:.6;border-style:dashed}
+.chip.lock::after{content:" · members";font-size:12px}
+.join{border-left:4px solid var(--brand);margin-top:8px}
+.join h2 small{display:block;font:500 14px/1.4 Inter,sans-serif;color:var(--muted);text-transform:none;letter-spacing:0;margin-top:4px}
+.join ul{margin:8px 0 14px;padding-left:1.2em}.join li{margin-bottom:4px}
+.join .go{display:inline-block;font:600 15px/1 Inter,sans-serif;background:var(--brand);color:#fff;text-decoration:none;padding:12px 16px;border-radius:4px}
+.join .ai-h{font:800 22px/1.15 'Barlow Condensed',sans-serif;margin:6px 0 12px}
 @media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}#map{height:340px}}
 @media(max-width:600px){.board .r{grid-template-columns:6.8em minmax(0,1fr) 6.2em}.row .lab{width:100%}table{font-size:13px}th,td{padding:6px 5px}.fig{height:240px}.filters{position:static}
   .logo{height:56px}header .upd{width:100%;text-align:left;margin-left:0}.kicker{letter-spacing:.22em;font-size:12px}.ruled{letter-spacing:.26em;gap:12px}}
@@ -165,6 +176,7 @@ footer .brandline span{color:var(--muted)}
 
 <footer class="pad"><div class="wrap">
   <p class="brandline">DeepLine Throttle <span>· Respect the send · <a href="https://deeplinethrottle.com">deeplinethrottle.com</a> · <a href="https://instagram.com/deeplinethrottle">@deeplinethrottle</a></span></p>
+  <a href="account.html">Members</a> · <a href="privacy.html">Privacy</a> ·
   Blended from HRDPS, RDPS, GDPS, ECMWF, GFS, ICON and UK Met Office models (via Open-Meteo), US National Weather Service, BC snow pillows (Province of British Columbia) and ECCC precipitation analysis. Contains information from Environment and Climate Change Canada. Avalanche ratings from <a href="https://avalanche.ca">Avalanche Canada</a>: always read the full forecast before riding.
 </div></footer>
 
@@ -175,6 +187,9 @@ const PICKS = [['yesterday','Yesterday'],['today','Today'],['tomorrow','Tomorrow
 const DANGER = {low:1,moderate:2,considerable:3,high:4,extreme:5};
 const st = {area:'all', pick:'next_week', from:null, to:null, focus:null};
 let S = null; const D = {}; const AI = {};
+// Members area: TEASER is true when we only have the free (public) data.
+let TEASER = false, FREE = null, ACCESS = {enabled:false};
+const locked = pick => TEASER && !FREE.includes(pick);
 const $ = id => document.getElementById(id);
 // Count which areas, spots and date picks people choose, as GoatCounter events (no-op if the script is blocked).
 const nameOf = id => S.areas.find(a => a.id === id)?.name || id;
@@ -224,11 +239,13 @@ function buildFilters(){
   const ar = $('areaRow');
   ar.insertAdjacentHTML('beforeend', [['all','All areas'], ...top().map(a=>[a.id,a.name])]
     .map(([id,n])=>`<button class="chip" data-area="${esc(id)}">${esc(n)}</button>`).join(''));
-  $('pickRow').insertAdjacentHTML('beforeend', PICKS.map(([id,n])=>`<button class="chip" data-pick="${id}">${n}</button>`).join(''));
+  $('pickRow').insertAdjacentHTML('beforeend', PICKS.map(([id,n])=>`<button class="chip${locked(id)?' lock':''}" data-pick="${id}">${n}</button>`).join(''));
+  if(TEASER){ $('from').disabled = $('to').disabled = true; $('from').title = $('to').title = 'Custom dates are for members'; }
   ar.addEventListener('click', e => { const b = e.target.closest('[data-area]'); if(!b) return;
     st.area = b.dataset.area; if(st.area!=='all') st.focus = st.area; render();
     track('area/' + st.area, st.area==='all' ? 'All areas' : nameOf(st.area)); });
   $('pickRow').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if(!b) return;
+    if(locked(b.dataset.pick)){ track('locked/' + b.dataset.pick, 'Locked pick'); $('detail')?.scrollIntoView({behavior:'smooth',block:'start'}); return; }
     st.pick = b.dataset.pick; [st.from,st.to] = range(st.pick, today()); render();
     track('when/' + st.pick, PICKS.find(p=>p[0]===st.pick)[1]); });
   const onDate = () => { st.pick = null; st.from = $('from').value; st.to = $('to').value;
@@ -265,7 +282,7 @@ function render(){
   const row = ({a,t}, kid) => {
     const w = v => (v==null?0:v/max*100).toFixed(1);
     return `<div class="r ${kid?'kid':''} ${a.id===st.focus?'on':''}" data-focus="${esc(a.id)}" role="button" tabindex="0">
-      <div class="nm">${esc(a.name)}<small>${kid ? esc(a.elevation_m)+' m' : kidsOf(a.id).length ? kidsOf(a.id).length+' riding spots' : esc(a.spot)+' · '+esc(a.elevation_m)+' m'}</small></div>
+      <div class="nm">${esc(a.name)}<small>${kid ? esc(a.elevation_m)+' m' : kidsOf(a.id).length ? kidsOf(a.id).length+' riding spots' : a.spot_count ? a.spot_count+' riding spots · members' : esc(a.spot)+' · '+esc(a.elevation_m)+' m'}</small></div>
       <div class="track">${t.snow!=null?`<div class="bar" style="width:${w(t.snow)}%"></div>`:''}
         ${t.low!=null && t.high>t.low ? `<div class="whisk" style="left:${w(t.low)}%;width:${(w(t.high)-w(t.low)).toFixed(1)}%"></div>`:''}</div>
       <div class="val"><b>${cm(t.snow)}</b> cm${confDots(t.conf)}<span class="rg">${t.low!=null && t.high>t.low ? `${cm(t.low)}–${cm(t.high)} cm` : t.have ? (t.observed?'observed':'&nbsp;') : 'no data yet'}</span></div></div>`;
@@ -283,7 +300,7 @@ function render(){
     <div class="top">
       <section><h2>Snowfall by area</h2>
         <div class="board">${board}</div>
-        <div class="legend"><span><i style="background:var(--snow)"></i>Best estimate</span><span>|—| Low to high across models</span><span>Confidence ${confDots('high')} high ${confDots('medium')} medium ${confDots('low')} low</span></div>
+        <div class="legend"><span><i style="background:var(--snow)"></i>Best estimate</span>${TEASER ? '<span>Model ranges, confidence and riding spots: <a href="account.html">members</a></span>' : `<span>|—| Low to high across models</span><span>Confidence ${confDots('high')} high ${confDots('medium')} medium ${confDots('low')} low</span>`}</div>
         ${partial ? `<p class="note">Some of these dates are beyond the 16-day model range, so totals cover only the days we have. See the monthly outlook below for the rest.</p>`:''}
       </section>
       <div class="side"><div class="panel mapwrap"><div class="maphead"><h2>Map</h2><span class="note" style="margin:0">Tap a pin for its forecast</span></div><div id="mapSlot"></div>
@@ -304,6 +321,7 @@ function render(){
 
 function renderDetail(){
   const a = S.areas.find(x=>x.id===st.focus); if(!a) return;
+  if(TEASER){ $('detail').innerHTML = joinCard(a); return; }
   const root = S.areas.find(x=>x.id===rootOf(a.id)), spots = kidsOf(root.id);
   const title = a.parent ? `${a.name}, ${root.name}` : spots.length ? a.name : `${a.name}, ${a.spot}`;
   const spotRow = spots.length ? `<div class="row spots"><span class="lab">Spot</span>${[root, ...spots].map(x=>`<button class="chip" data-focus="${esc(x.id)}" aria-pressed="${x.id===a.id}">${x.id===root.id?'All of '+esc(root.name):esc(x.name)}</button>`).join('')}</div>` : '';
@@ -332,6 +350,28 @@ function renderDetail(){
     <tbody>${days.filter(d=>d>=st.from&&d<=st.to||Math.round((pd(st.to)-pd(st.from))/864e5)<6).map(d=>{const r=byDay[d]||{};return `<tr><td class="${d===a.today?'today':''}">${esc(fmt(d))}</td><td><b>${cm(r.snow_cm)}</b></td><td>${r.snow_low_cm!=null&&r.snow_high_cm>r.snow_low_cm?cm(r.snow_low_cm)+'–'+cm(r.snow_high_cm):''}</td><td>${r.confidence?esc(r.confidence):esc(r.basis||'')}</td><td>${cm(r.temp_max_c)}</td><td>${cm(r.temp_min_c)}</td><td>${r.wind_max_kmh!=null?Math.round(r.wind_max_kmh):'–'}</td><td>${r.gust_max_kmh!=null?Math.round(r.gust_max_kmh):'–'}</td><td>${r.freezing_level_m!=null?Math.round(r.freezing_level_m)+' m':'–'}</td><td>${r.avy_alpine?esc(r.avy_alpine):'–'}</td></tr>`;}).join('')}</tbody></table></div>`;
   $('detail').querySelectorAll('[data-focus]').forEach(el => el.addEventListener('click', () => { st.focus = el.dataset.focus; render(); trackSpot(st.focus); }));
   drawChart(a, days, byDay);
+}
+
+// Free visitors see this where the detailed area forecast would be.
+function joinCard(a){
+  const o = AI[a.id], s = ACCESS;
+  const cta = !s.enabled ? '' : !s.user ? `<a class="go" href="account.html">Sign in or join</a>`
+    : s.expired ? `<p>Your membership has ended. <a href="account.html">See your account</a>.</p>`
+    : s.role === 'blocked' ? `<p>Your access to the members area has been removed.</p>`
+    : `<p><b>Thanks for joining!</b> Your account is waiting for approval; you'll see all of this as soon as it's approved.</p>`;
+  return `<div class="panel join">
+    <h2>${esc(a.name)} in detail<small>${a.spot_count ? a.spot_count + ' riding spots, ' : ''}day by day, with the full AI outlook</small></h2>
+    ${o?.headline ? `<div class="tag" style="font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:10px">AI outlook</div><div class="ai-h">${esc(o.headline)}</div>` : ''}
+    <b>Members also get</b>
+    <ul>
+      <li>Riding spots${a.spot_count ? ` (${a.spot_count} in ${esc(a.name)})` : ''}, each with its own forecast</li>
+      <li>Next week, this month, next month and any dates you choose</li>
+      <li>Low-to-high range across 8 models, with a confidence rating</li>
+      <li>Day-by-day chart and table: wind, freezing level, temperatures, snow depth</li>
+      <li>The full AI outlook: best days to ride, the next storm, model agreement</li>
+    </ul>
+    ${cta}
+  </div>`;
 }
 
 function aiPanel(a){
@@ -450,7 +490,12 @@ function drawMap(areas){
 
 async function load(){
   try {
+    ACCESS = await window.DLT?.state?.().catch(() => ({enabled:true})) || {enabled:false};
+    window.DLT?.headerLink?.();
+  } catch(e){}
+  try {
     if(window.SNOW_DATA){ S = window.SNOW_DATA.summary; Object.assign(D, window.SNOW_DATA.areas); (window.SNOW_DATA.ai?.areas||[]).forEach(x => AI[x.id] = x); AVYGEO = window.SNOW_DATA.avy || null; }
+    else if(ACCESS.member && await loadMembers().catch(e => { console.warn('members data', e); return false; })){}
     else {
       const bust = '?t=' + Math.floor(Date.now()/6e5);
       S = await (await fetch(DATA + 'summary.json' + bust)).json();
@@ -460,14 +505,24 @@ async function load(){
       try { AVYGEO = await (await fetch(DATA + 'avalanche_regions.geojson' + bust)).json(); } catch(e){}
     }
   } catch(e){ $('app').innerHTML = '<p class="empty">The forecast data has not been published yet. It updates every 3 hours.</p>'; return; }
+  TEASER = S.tier === 'teaser'; FREE = S.free_picks || [];
   const g = new Date(S.generated_at);
   $('upd').textContent = 'Updated ' + g.toLocaleString('en-CA',{timeZone:'America/Edmonton',weekday:'short',hour:'numeric',minute:'2-digit'}) + ' MT · refreshes every 3 h';
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('dlt-snow')) || {}; } catch(e){}
   const hash = location.hash.slice(1);
   if(top().some(a=>a.id===hash)) st.area = hash; else if(saved.area && (saved.area==='all'||top().some(a=>a.id===saved.area))) st.area = saved.area;
   if(saved.pick && PICKS.some(p=>p[0]===saved.pick)) st.pick = saved.pick;
+  if(locked(st.pick)) st.pick = 'this_week';
   [st.from, st.to] = range(st.pick, today());
   buildFilters(); render();
+}
+// Members: the same files as data/, but from the private Supabase bucket.
+async function loadMembers(){
+  S = await DLT.memberJSON('summary.json');
+  await Promise.all(S.areas.map(async a => { try { D[a.id] = await DLT.memberJSON('areas/' + a.id + '.json'); } catch(e){ D[a.id] = {daily:[]}; } }));
+  try { (await DLT.memberJSON('ai/summary.json')).areas.forEach(x => AI[x.id] = x); } catch(e){}
+  try { AVYGEO = await DLT.memberJSON('avalanche_regions.geojson'); } catch(e){}
+  return true;
 }
 load();
 }
