@@ -35,7 +35,10 @@ BACKEND_BUCKET = "backend"
 DB_OBJECT = "snow.db"
 
 # Quick picks anyone can use. Everything else needs a login.
-FREE_PICKS = ["yesterday", "today", "tomorrow", "this_week"]
+FREE_PICKS = ["yesterday", "today", "tomorrow"]
+# AI headlines talk about the coming days, so they stay members-only while the
+# free view is Yesterday, Today and Tomorrow only. Set True to show one headline per area as a teaser.
+SHOW_AI_HEADLINE = False
 TEASER_DAILY_FIELDS = ("valid_date", "basis", "snow_cm")
 TEASER_AI_FIELDS = ("id", "name", "headline", "confidence", "generated_at", "local_date")
 
@@ -43,12 +46,9 @@ TEASER_AI_FIELDS = ("id", "name", "headline", "confidence", "generated_at", "loc
 # ---------- Teaser (pure, no network) ----------
 
 def free_window(today: str) -> tuple[str, str]:
-    """Dates the free picks need: Yesterday, Today, Tomorrow and This Week (Mon–Sun)."""
+    """Dates the free picks need: Yesterday, Today and Tomorrow."""
     d = date.fromisoformat(today)
-    monday = d - timedelta(days=d.weekday())
-    lo = min(monday, d - timedelta(days=1))
-    hi = max(monday + timedelta(days=6), d + timedelta(days=1))
-    return lo.isoformat(), hi.isoformat()
+    return (d - timedelta(days=1)).isoformat(), (d + timedelta(days=1)).isoformat()
 
 
 def teaser_summary(summary: dict) -> dict:
@@ -103,7 +103,7 @@ def write_teaser(src: Path, dst: Path) -> list[str]:
             (dst / "areas" / f.name).write_text(json.dumps(teaser_area(json.loads(f.read_text())), indent=1))
             out.append(f"areas/{f.name}")
     ai = src / "ai" / "summary.json"
-    if ai.exists():
+    if SHOW_AI_HEADLINE and ai.exists():
         (dst / "ai").mkdir()
         (dst / "ai" / "summary.json").write_text(json.dumps(teaser_ai(json.loads(ai.read_text()), top_ids), indent=1))
         out.append("ai/summary.json")

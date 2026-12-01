@@ -4,11 +4,11 @@ snow.deeplinethrottle.com has two levels:
 
 | Free, no sign-in | Members (signed in and approved) |
 |---|---|
-| Snowfall ranking for every area: Yesterday, Today, Tomorrow, This Week (best estimate) | Riding spots (Boulder, Frisby, Joss, Silent Pass, Quartz, Gorman, Clemina, Allan Creek, …) |
-| Map with area pins | Next Week, This Month, Next Month and custom dates |
+| Snowfall ranking for every area for Yesterday, Today and Tomorrow (best estimate) | Riding spots (Boulder, Frisby, Joss, Silent Pass, Quartz, Gorman, Clemina, Allan Creek, …) |
+| Map with area pins | This Week, Next Week, This Month, Next Month and custom dates |
 | Avalanche danger ratings (safety info stays free) | Low-to-high model ranges and confidence |
-| One-line AI headline per area | Day-by-day chart and table (wind, gusts, freezing level, temperatures, snow depth) |
-| | Full AI outlook (best days, next storm, model agreement, spot by spot) and monthly outlooks |
+| | Day-by-day chart and table (wind, gusts, freezing level, temperatures, snow depth) |
+| | Full AI outlook (headline, best days, next storm, model agreement, spot by spot) and monthly outlooks |
 
 The split is set in `snowforecast/members.py` (`FREE_PICKS`, `teaser_*`).
 
