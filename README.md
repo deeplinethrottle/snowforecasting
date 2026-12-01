@@ -66,6 +66,8 @@ To try it locally after a run: `cp -r data/exports site/data && python -m http.s
 
 Accounts, keys and permissions: [docs/SETUP.md](docs/SETUP.md).
 
+Free teaser and members sign-in (Supabase), admin page and privacy notice: [docs/MEMBERS.md](docs/MEMBERS.md).
+
 ## Tables
 
 | Table | One row per |
