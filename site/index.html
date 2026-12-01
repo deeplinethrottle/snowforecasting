@@ -48,6 +48,11 @@ h2{font:800 26px/1.1 'Barlow Condensed',sans-serif;margin:0 0 4px}
 .top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
 .board .r{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--rule);cursor:pointer;border-radius:6px}
 .board .r:hover,.board .r.on{background:var(--panel)}
+.board .r.kid{padding-block:5px;border-bottom:1px dashed var(--rule)}
+.board .r.kid .nm{padding-left:14px;font-weight:500;font-size:14px;border-left:2px solid var(--snow2)}
+.board .r.kid .bar{height:10px;top:6px;background:var(--snow2)}
+.board .r.kid .val b{font-size:19px}
+.spots{margin-top:12px}
 .board .nm{font-weight:600;line-height:1.2}.board .nm small{display:block;font-weight:400;color:var(--muted);font-size:13px}
 .track{position:relative;height:22px}
 .bar{position:absolute;left:0;top:3px;height:16px;background:var(--snow);border-radius:0 4px 4px 0}
@@ -167,7 +172,7 @@ function dg(v){ const n = DANGER[(v||'').toLowerCase()];
 
 function buildFilters(){
   const ar = $('areaRow');
-  ar.insertAdjacentHTML('beforeend', [['all','All areas'], ...S.areas.map(a=>[a.id,a.name])]
+  ar.insertAdjacentHTML('beforeend', [['all','All areas'], ...top().map(a=>[a.id,a.name])]
     .map(([id,n])=>`<button class="chip" data-area="${esc(id)}">${esc(n)}</button>`).join(''));
   $('pickRow').insertAdjacentHTML('beforeend', PICKS.map(([id,n])=>`<button class="chip" data-pick="${id}">${n}</button>`).join(''));
   ar.addEventListener('click', e => { const b = e.target.closest('[data-area]'); if(!b) return;
@@ -179,6 +184,10 @@ function buildFilters(){
   $('from').addEventListener('change', onDate); $('to').addEventListener('change', onDate);
 }
 const today = () => S.areas[0].today;
+// Riding spots (areas with a parent, e.g. Frisby Ridge in Revelstoke) nest under their area.
+const top = () => S.areas.filter(a => !a.parent);
+const kidsOf = id => S.areas.filter(a => a.parent === id);
+const rootOf = id => S.areas.find(a => a.id === id)?.parent || id;
 
 function render(){
   document.querySelectorAll('[data-area]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.area===st.area));
@@ -186,10 +195,11 @@ function render(){
   $('from').value = st.from; $('to').value = st.to;
   try { localStorage.setItem('dlt-snow', JSON.stringify({area:st.area,pick:st.pick})); } catch(e){}
 
-  const areas = S.areas.filter(a => st.area==='all' || a.id===st.area);
+  const areas = top().filter(a => st.area==='all' || a.id===st.area);
   const tots = areas.map(a => ({a, t: total(a.id, st.from, st.to)})).sort((x,y)=>(y.t.snow??-1)-(x.t.snow??-1));
-  if(!st.focus || !areas.some(a=>a.id===st.focus)) st.focus = tots[0]?.a.id;
-  const max = Math.max(1, ...tots.map(x=>x.t.high ?? x.t.snow ?? 0));
+  if(!st.focus || !areas.some(a=>a.id===rootOf(st.focus))) st.focus = tots[0]?.a.id;
+  const kt = Object.fromEntries(areas.map(a => [a.id, kidsOf(a.id).map(k => ({a:k, t: total(k.id, st.from, st.to)})).sort((x,y)=>(y.t.snow??-1)-(x.t.snow??-1))]));
+  const max = Math.max(1, ...tots.concat(...Object.values(kt)).map(x=>x.t.high ?? x.t.snow ?? 0));
   const label = st.pick ? PICKS.find(p=>p[0]===st.pick)[1] : 'Selected dates';
   const span = st.from===st.to ? fmt(st.from) : `${fmt(st.from)} to ${fmt(st.to)}`;
   const best = tots[0];
@@ -198,14 +208,15 @@ function render(){
     : `${best.a.name}: ${cm(best.t.snow)} cm ${best.t.forecast && !best.t.observed ? 'forecast' : ''}`;
   const partial = tots.some(x => x.t.have < x.t.days);
 
-  const board = tots.map(({a,t}) => {
+  const row = ({a,t}, kid) => {
     const w = v => (v==null?0:v/max*100).toFixed(1);
-    return `<div class="r ${a.id===st.focus?'on':''}" data-focus="${esc(a.id)}" role="button" tabindex="0">
-      <div class="nm">${esc(a.name)}<small>${esc(a.spot)} · ${esc(a.elevation_m)} m</small></div>
+    return `<div class="r ${kid?'kid':''} ${a.id===st.focus?'on':''}" data-focus="${esc(a.id)}" role="button" tabindex="0">
+      <div class="nm">${esc(a.name)}<small>${kid ? esc(a.elevation_m)+' m' : kidsOf(a.id).length ? kidsOf(a.id).length+' riding spots' : esc(a.spot)+' · '+esc(a.elevation_m)+' m'}</small></div>
       <div class="track">${t.snow!=null?`<div class="bar" style="width:${w(t.snow)}%"></div>`:''}
         ${t.low!=null && t.high>t.low ? `<div class="whisk" style="left:${w(t.low)}%;width:${(w(t.high)-w(t.low)).toFixed(1)}%"></div>`:''}</div>
       <div class="val"><b>${cm(t.snow)}</b> cm${confDots(t.conf)}<span class="rg">${t.low!=null && t.high>t.low ? `${cm(t.low)}–${cm(t.high)} cm` : t.have ? (t.observed?'observed':'&nbsp;') : 'no data yet'}</span></div></div>`;
-  }).join('');
+  };
+  const board = tots.map(x => row(x) + kt[x.a.id].map(k => row(k, true)).join('')).join('');
 
   const d0 = today();
   const avyDay = S.areas.flatMap(a=>a.avalanche||[]).map(x=>x.valid_date).filter(d=>d>=d0).sort()[0];
@@ -236,6 +247,9 @@ function render(){
 
 function renderDetail(){
   const a = S.areas.find(x=>x.id===st.focus); if(!a) return;
+  const root = S.areas.find(x=>x.id===rootOf(a.id)), spots = kidsOf(root.id);
+  const title = a.parent ? `${a.name}, ${root.name}` : spots.length ? a.name : `${a.name}, ${a.spot}`;
+  const spotRow = spots.length ? `<div class="row spots"><span class="lab">Spot</span>${[root, ...spots].map(x=>`<button class="chip" data-focus="${esc(x.id)}" aria-pressed="${x.id===a.id}">${x.id===root.id?'All of '+esc(root.name):esc(x.name)}</button>`).join('')}</div>` : '';
   const t = total(a.id, st.from, st.to);
   // Show the chosen range, padded to at least 7 days so single days still have context.
   let from = st.from, to = st.to;
@@ -246,18 +260,20 @@ function renderDetail(){
   const outl = (a.outlooks||[]).filter(o => o.period_end >= st.from && o.period_start <= st.to);
   const word = {above:'above normal',near:'near normal',below:'below normal',none:'equal chances'};
   $('detail').innerHTML = `
-    <div class="dhead"><div><h2>${esc(a.name)}, ${esc(a.spot)}</h2><p class="sub" style="margin:0">${esc(a.elevation_m)} m · ${esc(a.province)} · ${esc(fmt(st.from))}${st.to!==st.from?' to '+esc(fmt(st.to)):''}</p></div>
+    <div class="dhead"><div><h2>${esc(title)}</h2><p class="sub" style="margin:0">${!a.parent && spots.length ? 'Blend of '+esc(spots.map(x=>x.name).join(', ')) : esc(a.elevation_m)+' m'} · ${esc(a.province)} · ${esc(fmt(st.from))}${st.to!==st.from?' to '+esc(fmt(st.to)):''}</p></div>
       <div class="stats">
         <div class="stat"><b>${cm(t.snow)} cm</b><span>${t.low!=null&&t.high>t.low?`range ${cm(t.low)}–${cm(t.high)}`:'total'}</span></div>
         <div class="stat"><b>${cm(tc.snow_depth_cm)}${tc.snow_depth_cm!=null?' cm':''}</b><span>snow depth (pillow)</span></div>
         <div class="stat"><b>${tc.freezing_level_m!=null?Math.round(tc.freezing_level_m)+' m':'–'}</b><span>freezing level today</span></div>
       </div></div>
     ${aiPanel(a)}
+    ${spotRow}
     <div class="fig" id="fig"><svg></svg></div>
     <div class="legend"><span><i style="background:var(--snow)"></i>Forecast</span><span><i style="background:var(--snow2)"></i>Observed / estimated</span><span><i style="background:var(--brand)"></i>Today</span><span>|—| model range</span></div>
     ${outl.length ? `<div class="outlook panel"><h2>Monthly outlook</h2>${outl.map(o=>`<p><b>${esc(fmt(o.period_start,{month:'long',timeZone:'UTC'}))} ${o.variable==='precip'?'snowfall / precipitation':'temperature'}:</b> ${esc(word[o.category]||o.category)}${o.probability!=null&&o.category!=='none'?` (${Math.round(o.probability)}% chance)`:''}</p>`).join('')}<p class="note">Beyond 16 days we compare the ECMWF seasonal ensemble with 30 years of history at this spot instead of giving centimetres.</p></div>`:''}
     <div class="scroll"><table class="tnum"><thead><tr><th>Day</th><th>Snow cm</th><th>Range</th><th>Confidence</th><th>High °C</th><th>Low °C</th><th>Wind km/h</th><th>Gusts</th><th>Freezing lvl</th><th>Avy alpine</th></tr></thead>
     <tbody>${days.filter(d=>d>=st.from&&d<=st.to||Math.round((pd(st.to)-pd(st.from))/864e5)<6).map(d=>{const r=byDay[d]||{};return `<tr><td class="${d===a.today?'today':''}">${esc(fmt(d))}</td><td><b>${cm(r.snow_cm)}</b></td><td>${r.snow_low_cm!=null&&r.snow_high_cm>r.snow_low_cm?cm(r.snow_low_cm)+'–'+cm(r.snow_high_cm):''}</td><td>${r.confidence?esc(r.confidence):esc(r.basis||'')}</td><td>${cm(r.temp_max_c)}</td><td>${cm(r.temp_min_c)}</td><td>${r.wind_max_kmh!=null?Math.round(r.wind_max_kmh):'–'}</td><td>${r.gust_max_kmh!=null?Math.round(r.gust_max_kmh):'–'}</td><td>${r.freezing_level_m!=null?Math.round(r.freezing_level_m)+' m':'–'}</td><td>${r.avy_alpine?esc(r.avy_alpine):'–'}</td></tr>`;}).join('')}</tbody></table></div>`;
+  $('detail').querySelectorAll('[data-focus]').forEach(el => el.addEventListener('click', () => { st.focus = el.dataset.focus; render(); }));
   drawChart(a, days, byDay);
 }
 
@@ -333,7 +349,7 @@ async function load(){
   $('upd').textContent = 'Updated ' + g.toLocaleString('en-CA',{timeZone:'America/Edmonton',weekday:'short',hour:'numeric',minute:'2-digit'}) + ' MT · refreshes every 3 h';
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('dlt-snow')) || {}; } catch(e){}
   const hash = location.hash.slice(1);
-  if(S.areas.some(a=>a.id===hash)) st.area = hash; else if(saved.area && (saved.area==='all'||S.areas.some(a=>a.id===saved.area))) st.area = saved.area;
+  if(top().some(a=>a.id===hash)) st.area = hash; else if(saved.area && (saved.area==='all'||top().some(a=>a.id===saved.area))) st.area = saved.area;
   if(saved.pick && PICKS.some(p=>p[0]===saved.pick)) st.pick = saved.pick;
   [st.from, st.to] = range(st.pick, today());
   buildFilters(); render();
