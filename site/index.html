@@ -9,6 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<!-- Visitor stats (GoatCounter): page views, referrers and visitor country/province. No cookies, no IP addresses stored.
+     Admin view: https://deeplinethrottle.goatcounter.com (see docs/SETUP.md, section 6). -->
+<script data-goatcounter="https://deeplinethrottle.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <style>
 /* VOICE work: a rider's snow report, dense and exact
    IDEA the trailhead snow board: every area ranked by fresh snow, then one area day by day
@@ -146,6 +149,11 @@ const DANGER = {low:1,moderate:2,considerable:3,high:4,extreme:5};
 const st = {area:'all', pick:'next_week', from:null, to:null, focus:null};
 let S = null; const D = {}; const AI = {};
 const $ = id => document.getElementById(id);
+// Count which areas, spots and date picks people choose, as GoatCounter events (no-op if the script is blocked).
+const nameOf = id => S.areas.find(a => a.id === id)?.name || id;
+const track = (path, title) => { try { window.goatcounter?.count?.({path, title, event:true}); } catch(e){} };
+const trackSpot = id => { const a = S.areas.find(x => x.id === id);
+  track('spot/' + id, a?.parent ? `${a.name} (${nameOf(a.parent)})` : nameOf(id)); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso = d => d.toISOString().slice(0,10);
 const pd = s => new Date(s + 'T00:00:00Z');
@@ -191,11 +199,14 @@ function buildFilters(){
     .map(([id,n])=>`<button class="chip" data-area="${esc(id)}">${esc(n)}</button>`).join(''));
   $('pickRow').insertAdjacentHTML('beforeend', PICKS.map(([id,n])=>`<button class="chip" data-pick="${id}">${n}</button>`).join(''));
   ar.addEventListener('click', e => { const b = e.target.closest('[data-area]'); if(!b) return;
-    st.area = b.dataset.area; if(st.area!=='all') st.focus = st.area; render(); });
+    st.area = b.dataset.area; if(st.area!=='all') st.focus = st.area; render();
+    track('area/' + st.area, st.area==='all' ? 'All areas' : nameOf(st.area)); });
   $('pickRow').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if(!b) return;
-    st.pick = b.dataset.pick; [st.from,st.to] = range(st.pick, today()); render(); });
+    st.pick = b.dataset.pick; [st.from,st.to] = range(st.pick, today()); render();
+    track('when/' + st.pick, PICKS.find(p=>p[0]===st.pick)[1]); });
   const onDate = () => { st.pick = null; st.from = $('from').value; st.to = $('to').value;
-    if(st.from && st.to && st.from > st.to) [st.from,st.to] = [st.to,st.from]; render(); };
+    if(st.from && st.to && st.from > st.to) [st.from,st.to] = [st.to,st.from]; render();
+    if(st.from && st.to) track('when/custom', 'Custom dates'); };
   $('from').addEventListener('change', onDate); $('to').addEventListener('change', onDate);
 }
 const today = () => S.areas[0].today;
@@ -256,7 +267,7 @@ function render(){
     </div>
     <section class="detail" id="detail"></section>`;
   $('app').querySelectorAll('[data-focus]').forEach(el => {
-    const go = () => { st.focus = el.dataset.focus; render(); $('detail').scrollIntoView({behavior:'smooth',block:'start'}); };
+    const go = () => { st.focus = el.dataset.focus; render(); trackSpot(st.focus); $('detail').scrollIntoView({behavior:'smooth',block:'start'}); };
     el.addEventListener('click', go); el.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();go();} });
   });
   renderDetail();
@@ -291,7 +302,7 @@ function renderDetail(){
     ${outl.length ? `<div class="outlook panel"><h2>Monthly outlook</h2>${outl.map(o=>`<p><b>${esc(fmt(o.period_start,{month:'long',timeZone:'UTC'}))} ${o.variable==='precip'?'snowfall / precipitation':'temperature'}:</b> ${esc(word[o.category]||o.category)}${o.probability!=null&&o.category!=='none'?` (${Math.round(o.probability)}% chance)`:''}</p>`).join('')}<p class="note">Beyond 16 days we compare the ECMWF seasonal ensemble with 30 years of history at this spot instead of giving centimetres.</p></div>`:''}
     <div class="scroll"><table class="tnum"><thead><tr><th>Day</th><th>Snow cm</th><th>Range</th><th>Confidence</th><th>High °C</th><th>Low °C</th><th>Wind km/h</th><th>Gusts</th><th>Freezing lvl</th><th>Avy alpine</th></tr></thead>
     <tbody>${days.filter(d=>d>=st.from&&d<=st.to||Math.round((pd(st.to)-pd(st.from))/864e5)<6).map(d=>{const r=byDay[d]||{};return `<tr><td class="${d===a.today?'today':''}">${esc(fmt(d))}</td><td><b>${cm(r.snow_cm)}</b></td><td>${r.snow_low_cm!=null&&r.snow_high_cm>r.snow_low_cm?cm(r.snow_low_cm)+'–'+cm(r.snow_high_cm):''}</td><td>${r.confidence?esc(r.confidence):esc(r.basis||'')}</td><td>${cm(r.temp_max_c)}</td><td>${cm(r.temp_min_c)}</td><td>${r.wind_max_kmh!=null?Math.round(r.wind_max_kmh):'–'}</td><td>${r.gust_max_kmh!=null?Math.round(r.gust_max_kmh):'–'}</td><td>${r.freezing_level_m!=null?Math.round(r.freezing_level_m)+' m':'–'}</td><td>${r.avy_alpine?esc(r.avy_alpine):'–'}</td></tr>`;}).join('')}</tbody></table></div>`;
-  $('detail').querySelectorAll('[data-focus]').forEach(el => el.addEventListener('click', () => { st.focus = el.dataset.focus; render(); }));
+  $('detail').querySelectorAll('[data-focus]').forEach(el => el.addEventListener('click', () => { st.focus = el.dataset.focus; render(); trackSpot(st.focus); }));
   drawChart(a, days, byDay);
 }
 
@@ -401,7 +412,7 @@ function drawMap(areas){
     const m = L.marker([a.lat, a.lon], {riseOnHover:true, keyboard:true, title:a.name, icon: L.divIcon({className:'', iconSize:[sz,sz],
       html:`<div class="pin ${a.id===st.focus?'on':''} ${shown.has(a.id)?'':'dim'}" style="width:${sz}px;height:${sz}px;background:${bg};color:${fg}">${t.snow==null?'–':Math.round(t.snow)}</div>`})});
     m.bindTooltip(`<b>${esc(kid ? a.name+' ('+(S.areas.find(x=>x.id===a.parent)?.name||'')+')' : a.name)}</b><br>${cm(t.snow)} cm${t.low!=null&&t.high>t.low?` (${cm(t.low)}–${cm(t.high)})`:''}`, {direction:'top', offset:[0,-sz/2]});
-    m.on('click', () => { if(st.area !== 'all' && st.area !== rootOf(a.id)) st.area = 'all'; st.focus = a.id; render();
+    m.on('click', () => { if(st.area !== 'all' && st.area !== rootOf(a.id)) st.area = 'all'; st.focus = a.id; render(); trackSpot(a.id);
       $('detail').scrollIntoView({behavior:'smooth', block:'start'}); });
     m.addTo(PINS); if(shown.has(a.id)) pts.push([a.lat, a.lon]);
   });
