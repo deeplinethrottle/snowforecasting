@@ -29,3 +29,10 @@ jobs:
         run: |
           python -m snowforecast run | tee run.log
           python scripts/annotate.py run.log "${{ runner.temp }}/exports/summary.json"
+      - name: Keep the exports for the dashboard preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exports
+          path: ${{ runner.temp }}/exports
+          retention-days: 7
