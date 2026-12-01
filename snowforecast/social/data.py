@@ -38,6 +38,7 @@ class SocialConfig:
     dashboard_url: str = ""
     show_avalanche_ratings: bool = False
     audio: str = ""
+    background: str = ""
     hashtags: list[str] = field(default_factory=list)
     footer: str = ""
 
@@ -55,6 +56,7 @@ def load_social_config(path: Path | str = SOCIAL_CONFIG) -> SocialConfig:
         dashboard_url=r.get("dashboard_url", ""),
         show_avalanche_ratings=bool(r.get("show_avalanche_ratings", False)),
         audio=r.get("audio", ""),
+        background=r.get("background", ""),
         hashtags=list(c.get("hashtags", [])),
         footer=c.get("footer", ""),
     )

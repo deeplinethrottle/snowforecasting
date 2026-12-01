@@ -5,7 +5,7 @@ fresh **DeepLineThrottle Snow Report**:
 
 | File | What it is |
 | --- | --- |
-| `reel.mp4` | ~30 s vertical Reel (1080×1920, 30 fps, H.264): intro, "Where's it snowing?" leaderboard, one slide per riding area, outro with "link in bio" and the avalanche.ca reminder |
+| `reel.mp4` | ~35 s vertical Reel (1080×1920, 30 fps, H.264): intro, "Where's it snowing?" leaderboard, one slide per riding area, outro with "link in bio" and the avalanche.ca reminder |
 | `story.png` | One Story image: every area ranked, plus the area with the most snow |
 | `cover.jpg` | Cover frame for the Reel |
 | `caption.txt` | Ready-to-paste caption with totals, the AI's social line and hashtags |
@@ -105,8 +105,13 @@ Edit `config/social.toml`:
 Logo: put the logo at `site/logo.png` (the dashboard uses the same file) and it
 appears next to the wordmark in the Reel and Story.
 
-Fonts are Barlow Condensed and Inter (the dashboard's fonts, SIL Open Font
-License), in `assets/fonts/`.
+The look follows DeepLineThrottle's *Respect The Send* titles: night-blue sled
+footage, Barlow Condensed titles with one glowing orange word (#FE692A),
+wide-tracked small caps, orange rules and navy cards with an orange edge.
+Fonts are Barlow Condensed and Inter (SIL Open Font License) in `assets/fonts/`.
+The background is a frame from the Respect The Send footage,
+`assets/backgrounds/sled-night.jpg`; set `background` in `config/social.toml`
+to use another photo.
 
 Try it locally after a collection run:
 

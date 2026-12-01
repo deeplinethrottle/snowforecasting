@@ -26,6 +26,9 @@ show_avalanche_ratings = false
 # to use, committed to the repo (e.g. "assets/audio/track.mp3"). Empty = silent;
 # you can still add Instagram music by hand when posting from the app.
 audio = ""
+# Background photo behind every slide (cover-cropped to 9:16 and graded navy).
+# Default: a frame from DeepLineThrottle's Respect The Send footage.
+background = "assets/backgrounds/sled-night.jpg"
 
 [caption]
 # Instagram allows at most 30 hashtags and 2,200 characters.
