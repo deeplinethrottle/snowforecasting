@@ -138,7 +138,7 @@ def test_revelstoke_compares_its_riding_spots(tmp_path, monkeypatch):
     brief = ai_outlook.build_brief(conn, cfg, cfg.areas["revelstoke"], TODAY)
     assert [s["spot_id"] for s in brief["riding_spots"]] == spots
     assert brief["riding_spots"][0]["days"][0]["snow_cm"] is not None
-    assert ai_outlook.build_brief(conn, cfg, cfg.areas["golden"], TODAY)["riding_spots"] == []
+    assert ai_outlook.build_brief(conn, cfg, cfg.areas["mcbride"], TODAY)["riding_spots"] == []
 
     client, msgs = fake_client()
     ai_outlook.run(conn, cfg, client, now=NOW)

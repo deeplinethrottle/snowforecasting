@@ -4,7 +4,7 @@ Collects snowfall forecasts and observations for popular snowmobile areas in
 BC, Alberta and Hyder, Alaska, blends them into one number per area per day,
 and publishes JSON for the dashboard and the Reels/Stories generator.
 
-Areas: Revelstoke (Boulder Mountain, Frisby Ridge, Joss Mountain), Golden, Valemount, Blue River, McBride, Sicamous, Whistler, Hyder.
+Areas: Revelstoke (Boulder Mountain, Frisby Ridge, Joss Mountain), Golden (Quartz Creek, Silent Pass, Gorman Lake), Valemount (Clemina Creek, Allan Creek), Blue River, McBride, Sicamous, Whistler, Hyder.
 Each one is forecast at a riding point and elevation (see `config/areas.toml`),
 not at the town.
 

@@ -23,6 +23,8 @@ def test_config_loads_all_areas():
     top = {a.id for a in cfg.areas.values() if not a.parent}
     assert top == {"revelstoke", "golden", "valemount", "blue_river", "mcbride", "sicamous", "whistler", "hyder"}
     assert {a.id for a in children(cfg, "revelstoke")} == {"revelstoke_boulder", "revelstoke_frisby", "revelstoke_joss"}
+    assert {a.id for a in children(cfg, "golden")} == {"golden_quartz", "golden_silent_pass", "golden_gorman"}
+    assert {a.id for a in children(cfg, "valemount")} == {"valemount_clemina", "valemount_allan"}
     assert cfg.areas["hyder"].nws_point is not None
 
 
@@ -81,13 +83,13 @@ def test_summarize_and_range(tmp_path):
     conn = connect(tmp_path / "t.db")
     conn.executescript(AREA_DAILY)
     vals = [
-        Value("golden", TODAY, "open-meteo", "gem_global", "snowfall_cm", 10, "cm", "forecast"),
-        Value("golden", TODAY, "open-meteo", "ecmwf_ifs025", "snowfall_cm", 20, "cm", "forecast"),
-        Value("golden", date(2026, 12, 1), "open-meteo", "gem_global", "snowfall_cm", 4, "cm", "estimate"),
-        Value("golden", date(2026, 12, 1), "bc-pillow", "2A06P", "snow_depth_change_cm", 7, "cm", "observed"),
+        Value("mcbride", TODAY, "open-meteo", "gem_global", "snowfall_cm", 10, "cm", "forecast"),
+        Value("mcbride", TODAY, "open-meteo", "ecmwf_ifs025", "snowfall_cm", 20, "cm", "forecast"),
+        Value("mcbride", date(2026, 12, 1), "open-meteo", "gem_global", "snowfall_cm", 4, "cm", "estimate"),
+        Value("mcbride", date(2026, 12, 1), "bc-pillow", "2A06P", "snow_depth_change_cm", 7, "cm", "observed"),
     ]
     upsert_values(conn, vals, TODAY)
-    summarize_area(conn, cfg, "golden", TODAY)
+    summarize_area(conn, cfg, "mcbride", TODAY)
     rows = {r["valid_date"]: dict(r) for r in conn.execute("SELECT * FROM area_daily")}
     today = rows[TODAY.isoformat()]
     # weights: gdps 1.0, ecmwf 1.5 -> (10 + 30) / 2.5 = 16
