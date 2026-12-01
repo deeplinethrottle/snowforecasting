@@ -95,3 +95,11 @@ Output (on the `data` branch):
 - table `ai_outlooks` in `snow.db` – every outlook ever written, for review
 
 To see exactly what Claude is given for an area: `python -m snowforecast.ai_outlook --brief revelstoke`.
+
+To rewrite every outlook straight away (for example after changing the prompt),
+open **Actions → Collect forecasts → Run workflow** and tick
+*Rewrite every AI outlook now*.
+
+Each area's avalanche pointer comes from `avalanche_advice` in
+`config/areas.toml` (default: Avalanche Canada). Hyder has its own wording
+because no official avalanche forecast covers it.

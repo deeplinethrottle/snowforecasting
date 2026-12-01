@@ -94,7 +94,7 @@ def test_run_writes_skips_and_exports(tmp_path):
     assert len(summary["areas"]) == len(cfg.areas)
     rev = json.loads((tmp_path / "ai" / "revelstoke.json").read_text())
     assert rev["headline"] == SAMPLE["headline"] and rev["local_date"] == "2026-12-02"
-    assert "avalanche.ca" in rev["disclaimer"]
+    assert "avalanche.ca" in rev["avalanche_advice"]
 
 
 def test_refresh_rules():
@@ -112,3 +112,16 @@ def test_refusal_is_recorded_as_failure(tmp_path):
     res = ai_outlook.run(conn, cfg, client, areas=["golden"], now=NOW)
     assert res["failed"] and "declined" in res["failed"][0]
     assert ai_outlook.latest_row(conn, "golden") is None
+
+
+def test_hyder_gets_its_own_avalanche_advice(tmp_path):
+    cfg, conn = seeded_db(tmp_path)
+    conn.executescript(ai_outlook.AREA_DAILY + ai_outlook.AI_TABLE)
+    hy = ai_outlook.build_brief(conn, cfg, cfg.areas["hyder"], TODAY)["avalanche_advice"]
+    rv = ai_outlook.build_brief(conn, cfg, cfg.areas["revelstoke"], TODAY)["avalanche_advice"]
+    assert "No official avalanche forecast" in hy and "avalanche.org" in hy
+    assert "avalanche.ca" in rv and "avalanche.org" not in rv
+    client, _ = fake_client()
+    ai_outlook.run(conn, cfg, client, areas=["hyder"], now=NOW)
+    ai_outlook.export_outlooks(conn, cfg, tmp_path / "ai")
+    assert json.loads((tmp_path / "ai" / "hyder.json").read_text())["avalanche_advice"] == hy
