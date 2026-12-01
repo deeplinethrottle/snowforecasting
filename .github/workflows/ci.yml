@@ -26,19 +26,11 @@ jobs:
         env:
           OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
           SNOW_DB: ${{ runner.temp }}/snow.db
-        run: |
-          python -m snowforecast run | tee run.log
-          python scripts/annotate.py run.log "${{ runner.temp }}/exports/summary.json"
-      - name: Keep the exports for the dashboard preview
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: exports
-          path: ${{ runner.temp }}/exports
-          retention-days: 7
-      - name: AI outlook brief (no API call)
+        # Members-only data stays private: this public repo's logs, annotations and
+        # artifacts must not carry forecast numbers, so only the source status
+        # table is printed (no exports artifact, no data annotations).
+        run: python -m snowforecast run
+      - name: AI outlook brief builds (no API call, output not shown)
         env:
           SNOW_DB: ${{ runner.temp }}/snow.db
-        run: |
-          python -m snowforecast.ai_outlook --brief revelstoke > brief.json
-          python -c "import json; b=json.load(open('brief.json')); d=b['forecast_days']; print('::notice title=ai brief::' + str(len(d)) + ' days; day0 ' + json.dumps(d[0])[:3000])"
+        run: python -m snowforecast.ai_outlook --brief revelstoke > /dev/null
