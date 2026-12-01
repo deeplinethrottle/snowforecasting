@@ -41,6 +41,17 @@ jobs:
             git archive FETCH_HEAD exports | tar -x -C _site/data --strip-components=1
           fi
           ls -R _site | head -40
+      - name: Members-area settings for the browser
+        # The project URL and the anon (public) key are meant to be public; row
+        # level security in Supabase decides what each visitor may read.
+        # Empty values = no login, the site stays fully open (docs/MEMBERS.md).
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+        run: |
+          python3 -c 'import json, os; c = {k: os.environ.get(k, "").strip() for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "CONTACT_EMAIL")}; print("window.SNOW_CONFIG = " + json.dumps({"supabaseUrl": c["SUPABASE_URL"], "supabaseAnonKey": c["SUPABASE_ANON_KEY"], "contactEmail": c["CONTACT_EMAIL"]}) + ";")' > _site/config.js
+          sed 's/"supabaseAnonKey": "[^"]*"/"supabaseAnonKey": "…"/' _site/config.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -156,3 +156,7 @@ Counting starts on the next visit. Sign in at
 
 Visits from `localhost` are not counted. To skip your own visits, open
 `https://deeplinethrottle.goatcounter.com/ignore` once on each of your devices.
+
+## 7. Members area (free teaser + sign-in)
+
+See [MEMBERS.md](MEMBERS.md): Supabase account, keys, email sending, admin page and privacy notes.

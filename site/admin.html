@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Members admin · DeepLineThrottle Snow Forecast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="members.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="auth.js"></script>
+</head>
+<body>
+<header class="pad"><div class="wrap">
+  <a class="home" href="./"><img src="logo.png" alt="DeepLineThrottle" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'wordmark',innerHTML:'DeepLine<b>Throttle</b>'}))"></a>
+  <nav><a href="./">Forecast</a><a href="account.html">Account</a></nav>
+</div></header>
+
+<main class="pad"><div class="wrap" id="app"><p class="muted">Loading…</p></div></main>
+
+<script>
+{
+/* Every action here is checked again inside Supabase (admin_* functions in
+   supabase/schema.sql), so this page grants nothing on its own. */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const day = s => s ? new Date(s).toLocaleDateString('en-CA', {timeZone:'America/Edmonton', month:'short', day:'numeric', year:'numeric'}) : '–';
+const ORDER = {pending:0, member:1, admin:2, blocked:3};
+const ui = {filter:'all', q:''};
+let ME = null, ROWS = [], AUTO = false;
+
+async function load(){
+  const s = await DLT.state(true);
+  if(!DLT.enabled){ $('app').innerHTML = '<h1>Members admin</h1><p>Member sign-in isn\'t switched on yet. See docs/MEMBERS.md in the repository.</p>'; return; }
+  if(!s.user){ location.href = 'account.html'; return; }
+  if(!s.admin){ $('app').innerHTML = '<h1>Admins only</h1><p>Your account isn\'t an admin. <a href="./">Back to the forecast</a>.</p>'; return; }
+  ME = s.user.id;
+  const [{data, error}, {data: st}] = await Promise.all([
+    DLT.client.from('profiles').select('*').order('created_at', {ascending:false}),
+    DLT.client.from('app_settings').select('value').eq('key', 'auto_approve').maybeSingle()]);
+  if(error){ $('app').innerHTML = `<h1>Members admin</h1><p class="msg err">${esc(error.message)}</p>`; return; }
+  ROWS = data; AUTO = st?.value === true;
+  render();
+}
+
+function render(){
+  const n = r => ROWS.filter(x => x.role === r).length;
+  const list = ROWS.filter(x => (ui.filter === 'all' || x.role === ui.filter) && (!ui.q || x.email.toLowerCase().includes(ui.q)))
+    .sort((a,b) => ORDER[a.role] - ORDER[b.role] || b.created_at.localeCompare(a.created_at));
+  const btn = (id, act, label, cls='ghost') => `<button class="btn sm ${cls}" data-id="${esc(id)}" data-act="${act}">${label}</button>`;
+  $('app').innerHTML = `
+    <h1>Members admin</h1>
+    <div class="stats">
+      <div><b>${n('pending')}</b><span>waiting for approval</span></div>
+      <div><b>${n('member')}</b><span>members</span></div>
+      <div><b>${n('admin')}</b><span>admins</span></div>
+      <div><b>${n('blocked')}</b><span>blocked</span></div>
+      <div><b>${ROWS.filter(x=>x.email_opt_in).length}</b><span>agreed to emails</span></div>
+    </div>
+    <div class="card">
+      <label class="check"><input type="checkbox" id="auto" ${AUTO ? 'checked' : ''}>
+        <span><b>Approve new sign-ups automatically.</b> Off: every new account waits for you to approve it here.</span></label>
+      <div class="msg" id="am" role="status"></div>
+    </div>
+    <div class="row">
+      ${['all','pending','member','admin','blocked'].map(f => `<button class="btn sm ${ui.filter===f?'':'ghost'}" data-filter="${f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('')}
+      <input type="text" id="q" placeholder="Search email" value="${esc(ui.q)}" style="max-width:240px;padding:7px 10px">
+    </div>
+    <div class="msg" id="m" role="status"></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Email</th><th>Status</th><th>Plan</th><th>Joined</th><th>Last visit</th><th>Note</th><th>Actions</th></tr></thead>
+      <tbody>${list.map(r => `<tr>
+        <td>${esc(r.email)}${r.id===ME?' <span class="muted">(you)</span>':''}${r.email_opt_in?' <span class="muted" title="Agreed to emails '+esc(day(r.email_opt_in_at))+'">✉</span>':''}</td>
+        <td><span class="badge ${esc(r.role)}">${esc(r.role)}</span></td>
+        <td>${esc(r.plan)}${r.access_until ? '<br><span class="muted">until '+esc(day(r.access_until))+'</span>' : ''}</td>
+        <td>${esc(day(r.created_at))}</td>
+        <td>${esc(day(r.last_seen_at))}</td>
+        <td><input type="text" data-note="${esc(r.id)}" value="${esc(r.note)}" placeholder="—" style="padding:6px 8px;font-size:13px;min-width:9em"></td>
+        <td><div class="row" style="margin:0;gap:6px">
+          ${r.role==='pending' ? btn(r.id,'member','Approve','') : ''}
+          ${r.role==='blocked' ? btn(r.id,'member','Restore') : ''}
+          ${r.role==='member' ? btn(r.id,'admin','Make admin') : ''}
+          ${r.role==='admin' && r.id!==ME ? btn(r.id,'member','Remove admin') : ''}
+          ${r.role!=='blocked' && r.id!==ME ? btn(r.id,'blocked','Block') : ''}
+          ${r.id!==ME ? btn(r.id,'delete','Delete','danger') : ''}
+        </div></td></tr>`).join('') || '<tr><td colspan="7" class="muted">Nobody here yet.</td></tr>'}</tbody>
+    </table></div>
+    <p class="muted" style="font-size:13px;margin-top:14px">Block keeps the account but shuts the members area; they can't get back in by signing up again. Delete removes the person and their email entirely (they could sign up again later and would start as pending).</p>`;
+
+  $('app').querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { ui.filter = b.dataset.filter; render(); });
+  $('q').oninput = e => { ui.q = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; render(); $('q').focus(); $('q').setSelectionRange(pos,pos); };
+  $('auto').onchange = async e => {
+    const {error} = await DLT.client.rpc('admin_set_auto_approve', {enabled: e.target.checked});
+    $('am').className = 'msg ' + (error ? 'err' : 'ok');
+    $('am').textContent = error ? error.message : e.target.checked ? 'New sign-ups become members straight away.' : 'New sign-ups wait for your approval.';
+    if(!error) AUTO = e.target.checked;
+  };
+  $('app').querySelectorAll('[data-note]').forEach(inp => inp.onchange = async () => {
+    const {error} = await DLT.client.rpc('admin_set_note', {target: inp.dataset.note, new_note: inp.value});
+    say(error ? error.message : 'Note saved.', !error);
+    if(!error) ROWS.find(x => x.id === inp.dataset.note).note = inp.value;
+  });
+  $('app').querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.id, act = b.dataset.act, who = ROWS.find(x => x.id === id)?.email;
+    // Destructive actions take a second tap instead of a browser confirm() dialog.
+    if((act === 'delete' || act === 'blocked') && !b.dataset.sure){ b.dataset.sure = '1'; b.textContent = 'Tap again'; return; }
+    b.disabled = true;
+    const {error} = act === 'delete'
+      ? await DLT.client.rpc('admin_delete_user', {target: id})
+      : await DLT.client.rpc('admin_set_role', {target: id, new_role: act});
+    if(error){ say(error.message, false); b.disabled = false; return; }
+    await load();
+    say({delete:`Deleted ${who}.`, blocked:`Blocked ${who}.`, member:`${who} is now a member.`, admin:`${who} is now an admin.`}[act], true);
+  });
+}
+function say(t, ok){ const m = $('m'); if(!m) return; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t; }
+load();
+}
+</script>
+</body>
+</html>

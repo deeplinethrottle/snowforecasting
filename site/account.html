@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Members sign in · DeepLineThrottle Snow Forecast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="members.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="auth.js"></script>
+<script data-goatcounter="https://deeplinethrottle.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="pad"><div class="wrap">
+  <a class="home" href="./"><img src="logo.png" alt="DeepLineThrottle" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'wordmark',innerHTML:'DeepLine<b>Throttle</b>'}))"></a>
+  <nav><a href="./">Forecast</a><a href="privacy.html">Privacy</a></nav>
+</div></header>
+
+<main class="pad"><div class="wrap narrow" id="app"><p class="muted">Loading…</p></div></main>
+
+<footer class="pad"><div class="wrap narrow">Members get the detailed forecasts. Avalanche ratings stay free for everyone at <a href="./">the forecast</a> and <a href="https://avalanche.ca">avalanche.ca</a>.</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app = $('app');
+const PERKS = `<ul class="perks">
+  <li>Riding spots: Boulder, Frisby, Joss, Silent Pass, Quartz Creek, Gorman, Clemina, Allan Creek and more</li>
+  <li>Next week, this month, next month and any dates you pick</li>
+  <li>Low-to-high range across 8 weather models, with a confidence rating</li>
+  <li>Day-by-day chart and table: wind, gusts, freezing level, temperatures, snow depth</li>
+  <li>Full AI outlook per area: best days, next storm, model agreement, spot by spot</li>
+  <li>Monthly outlooks beyond the 16-day models</li></ul>`;
+
+function signInForm(note){
+  app.innerHTML = `
+    <h1>Members sign in</h1>
+    <p class="muted">Enter your email and we'll send you a sign-in link. No password needed. New here? The same form creates your account.</p>
+    ${note ? `<p class="msg err">${esc(note)}</p>` : ''}
+    <form class="card" id="f">
+      <label for="email">Email</label>
+      <input type="email" id="email" required autocomplete="email" inputmode="email" placeholder="you@example.com">
+      <p class="muted" style="margin:10px 0 0;font-size:13px">By signing in you agree to our <a href="privacy.html">privacy notice</a>. We only use your email to sign you in and manage your membership.</p>
+      <div class="row"><button class="btn" id="go">Email me a sign-in link</button></div>
+      <div class="msg" id="m" role="status"></div>
+    </form>
+    <div class="card"><b>What members get</b>${PERKS}</div>`;
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = $('email').value.trim(); if(!email) return;
+    $('go').disabled = true; $('m').className = 'msg'; $('m').textContent = 'Sending…';
+    try { await DLT.sendLink(email); codeForm(email); }
+    catch(err){ $('go').disabled = false; $('m').className = 'msg err'; $('m').textContent = friendly(err); }
+  });
+}
+
+function codeForm(email){
+  app.innerHTML = `
+    <h1>Check your email</h1>
+    <p>We sent a sign-in link to <b>${esc(email)}</b>. Open it on this device and you're in.</p>
+    <form class="card" id="f">
+      <label for="code">Or type the code from the email</label>
+      <input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456">
+      <div class="row"><button class="btn" id="go">Sign in</button><button class="btn ghost" type="button" id="back">Use a different email</button></div>
+      <div class="msg" id="m" role="status"></div>
+    </form>
+    <p class="muted" style="font-size:13px;margin-top:14px">Nothing arrived after a few minutes? Check spam, or go back and send it again.</p>`;
+  $('back').onclick = () => signInForm();
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = $('code').value.replace(/\s/g, ''); if(!code) return;
+    $('go').disabled = true; $('m').className = 'msg'; $('m').textContent = 'Checking…';
+    try { await DLT.verifyCode(email, code); show(); }
+    catch(err){ $('go').disabled = false; $('m').className = 'msg err'; $('m').textContent = friendly(err); }
+  });
+}
+
+function friendly(err){
+  const m = String(err?.message || err);
+  if(/rate|too many|seconds/i.test(m)) return 'Too many tries. Please wait a minute and try again.';
+  if(/expired|invalid/i.test(m)) return 'That code or link has expired. Send a new one.';
+  return 'Something went wrong: ' + m;
+}
+
+async function show(){
+  if(!DLT.enabled){ app.innerHTML = `<h1>Everything is free right now</h1><p>Member sign-in isn't switched on yet, so <a href="./">the full forecast</a> is open to everyone.</p>`; return; }
+  // A failed or expired emailed link comes back with the reason in the address.
+  const hp = new URLSearchParams(location.hash.slice(1));
+  const s = await DLT.state(true);
+  if(!s.user){ signInForm(hp.get('error_description') ? 'That sign-in link has expired or was already used. Send a new one.' : ''); return; }
+  if(location.hash) history.replaceState(null, '', location.pathname);
+  const p = s.profile || {}, role = s.role;
+  const status = {
+    member: `<p>You're a member. <a href="./">Open the full forecast</a>.</p>`,
+    admin: `<p>You're an admin. <a href="./">Open the full forecast</a> or <a href="admin.html">manage members</a>.</p>`,
+    pending: `<p>Thanks for signing up! Your account is waiting for approval. You'll get the detailed forecasts as soon as it's approved; the free forecast is open in the meantime.</p>`,
+    blocked: `<p>Your access to the members area has been removed. Get in touch if you think this is a mistake.</p>`,
+  }[role] || '';
+  app.innerHTML = `
+    <h1>Your account</h1>
+    <div class="card">
+      <p style="margin:0 0 6px"><b>${esc(s.user.email)}</b> <span class="badge ${esc(role)}">${esc(s.expired ? 'expired' : role)}</span></p>
+      ${s.expired ? `<p>Your membership ended on ${esc(new Date(p.access_until).toLocaleDateString('en-CA'))}.</p>` : status}
+      ${role === 'pending' || role === 'blocked' ? `<b>What members get</b>${PERKS}` : ''}
+    </div>
+    <div class="card">
+      <label class="check"><input type="checkbox" id="optin" ${p.email_opt_in ? 'checked' : ''}>
+        <span>Email me snow alerts and DeepLineThrottle news. You can untick this any time.</span></label>
+      <div class="msg" id="om" role="status"></div>
+    </div>
+    <div class="row">
+      ${s.admin ? '<a class="btn" href="admin.html">Manage members</a>' : ''}
+      <a class="btn ghost" href="./">Back to the forecast</a>
+      <button class="btn ghost" id="out">Sign out</button>
+    </div>
+    <h2>Delete my account</h2>
+    <p class="muted">This removes your email and membership from our system for good.</p>
+    <div class="row"><button class="btn danger" id="del">Delete my account</button></div>
+    <div class="msg" id="dm" role="status"></div>`;
+  $('out').onclick = async () => { await DLT.signOut(); show(); };
+  $('optin').onchange = async e => {
+    const {error} = await DLT.client.rpc('set_email_opt_in', {opt_in: e.target.checked});
+    $('om').className = 'msg ' + (error ? 'err' : 'ok');
+    $('om').textContent = error ? friendly(error) : e.target.checked ? 'Thanks, you\'re subscribed.' : 'You won\'t get emails from us.';
+  };
+  // Two taps instead of a browser confirm() dialog.
+  $('del').onclick = async e => {
+    const b = e.currentTarget;
+    if(!b.dataset.sure){ b.dataset.sure = '1'; b.textContent = 'Tap again to delete for good'; return; }
+    b.disabled = true;
+    const {error} = await DLT.client.rpc('delete_my_account');
+    if(error){ $('dm').className = 'msg err'; $('dm').textContent = friendly(error); b.disabled = false; return; }
+    await DLT.signOut();
+    app.innerHTML = '<h1>Account deleted</h1><p>Your email and membership have been removed. <a href="./">Back to the forecast</a>.</p>';
+  };
+}
+// Let supabase-js finish reading a sign-in link from the address before showing anything.
+if(DLT.enabled) DLT.client.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_IN') setTimeout(show, 0); });
+show();
+}
+</script>
+</body>
+</html>
