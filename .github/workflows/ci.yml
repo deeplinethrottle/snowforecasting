@@ -36,10 +36,23 @@ jobs:
           name: exports
           path: ${{ runner.temp }}/exports
           retention-days: 7
-      - name: Expose exports for dashboard previews
+      - name: Pack exports for dashboard previews
         if: always()
         working-directory: ${{ runner.temp }}
         run: |
-          tar -czf - exports | base64 -w0 > exports.b64
-          split -b 30000 -d exports.b64 part.
-          for f in part.*; do echo "::notice title=exports-${f#part.}::$(cat "$f")"; done
+          python -c "import json,pathlib,sys; [p.write_text(json.dumps(json.loads(p.read_text()),separators=(',',':'))) for p in pathlib.Path('exports').rglob('*.json')]"
+          tar -cJf - exports | base64 -w0 > exports.b64
+          split -b 4000 -d -a 2 exports.b64 part.
+          ls part.* | wc -l
+      - name: Expose exports 0
+        if: always()
+        working-directory: ${{ runner.temp }}
+        run: for f in part.0*; do [ -f "$f" ] && echo "::notice title=exports-${f#part.}::$(cat "$f")"; done; true
+      - name: Expose exports 1
+        if: always()
+        working-directory: ${{ runner.temp }}
+        run: for f in part.1*; do [ -f "$f" ] && echo "::notice title=exports-${f#part.}::$(cat "$f")"; done; true
+      - name: Expose exports 2
+        if: always()
+        working-directory: ${{ runner.temp }}
+        run: for f in part.2*; do [ -f "$f" ] && echo "::notice title=exports-${f#part.}::$(cat "$f")"; done; true

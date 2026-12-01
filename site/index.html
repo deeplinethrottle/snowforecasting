@@ -56,7 +56,7 @@ h2{font:800 26px/1.1 'Barlow Condensed',sans-serif;margin:0 0 4px}
 .whisk::before{left:0}.whisk::after{right:0}
 .val{text-align:right;white-space:nowrap}
 .val b{font:800 24px/1 'Barlow Condensed',sans-serif}
-.val span{display:block;font-size:13px;color:var(--muted)}
+.val .rg{display:block;font-size:13px;color:var(--muted)}
 .conf{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}
 .conf i{width:6px;height:6px;border-radius:50%;background:var(--snow)}.conf i.off{background:var(--rule)}
 .note{font-size:13px;color:var(--muted);margin-top:10px}
@@ -147,7 +147,8 @@ function total(id, from, to){
   const days = Math.round((pd(to)-pd(from))/864e5)+1;
   const sum = k => Math.round(snow.reduce((a,r)=>a+(r[k] ?? r.snow_cm),0)*10)/10;
   const confs = snow.filter(r=>r.confidence).map(r=>r.confidence);
-  const worst = confs.includes('low') ? 'low' : confs.includes('medium') ? 'medium' : confs.length ? 'high' : null;
+  const w = {}; snow.filter(r=>r.confidence).forEach(r => w[r.confidence] = (w[r.confidence]||0) + Math.max(r.snow_cm, .1));
+  const worst = Object.keys(w).sort((a,b)=>w[b]-w[a])[0] || null;
   return {rows, days, have:snow.length, snow: snow.length ? sum('snow_cm') : null,
           low: snow.length ? sum('snow_low_cm') : null, high: snow.length ? sum('snow_high_cm') : null,
           conf: worst, observed: snow.some(r=>r.basis==='observed'), forecast: snow.some(r=>r.basis==='forecast')};
@@ -197,7 +198,7 @@ function render(){
       <div class="nm">${esc(a.name)}<small>${esc(a.spot)} · ${esc(a.elevation_m)} m</small></div>
       <div class="track">${t.snow!=null?`<div class="bar" style="width:${w(t.snow)}%"></div>`:''}
         ${t.low!=null && t.high>t.low ? `<div class="whisk" style="left:${w(t.low)}%;width:${(w(t.high)-w(t.low)).toFixed(1)}%"></div>`:''}</div>
-      <div class="val"><b>${cm(t.snow)}</b> cm${confDots(t.conf)}<span>${t.low!=null && t.high>t.low ? `${cm(t.low)}–${cm(t.high)} cm` : t.have ? (t.observed?'observed':'&nbsp;') : 'no data yet'}</span></div></div>`;
+      <div class="val"><b>${cm(t.snow)}</b> cm${confDots(t.conf)}<span class="rg">${t.low!=null && t.high>t.low ? `${cm(t.low)}–${cm(t.high)} cm` : t.have ? (t.observed?'observed':'&nbsp;') : 'no data yet'}</span></div></div>`;
   }).join('');
 
   const d0 = today();
@@ -273,7 +274,7 @@ function drawChart(a, days, byDay){
       if(i % every === 0) s += `<text x="${cx}" y="${H-6}" text-anchor="middle" style="${d===a.today?'fill:var(--brand);font-weight:600':''}">${d===a.today?'Today':fmt(d,{month:'short',day:'numeric'})}</text>`;
       s += `<rect class="hit" data-i="${i}" x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${H-m.t-m.b}" fill="transparent"/>`;
     });
-    s += `<text x="${m.l-6}" y="${m.t-2}" text-anchor="end">cm</text>`;
+    s += `<text x="${m.l+4}" y="${y(top)+16}">cm</text>`;
     svg.innerHTML = s;
   };
   draw();
