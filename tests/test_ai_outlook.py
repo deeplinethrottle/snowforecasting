@@ -79,7 +79,7 @@ def test_run_writes_skips_and_exports(tmp_path):
     cfg, conn = seeded_db(tmp_path)
     client, msgs = fake_client()
     res = ai_outlook.run(conn, cfg, client, now=NOW)
-    assert len(res["written"]) == 7 and not res["failed"]
+    assert len(res["written"]) == len(cfg.areas) and not res["failed"]
     call = msgs.calls[0]
     assert call["model"] == "claude-opus-5-5"
     assert call["output_config"]["format"]["schema"] is ai_outlook.OUTLOOK_SCHEMA
@@ -87,11 +87,11 @@ def test_run_writes_skips_and_exports(tmp_path):
 
     # Same data an hour later: nothing is regenerated.
     res = ai_outlook.run(conn, cfg, client, now=NOW + timedelta(hours=1))
-    assert len(res["skipped"]) == 7 and len(msgs.calls) == 7
+    assert len(res["skipped"]) == len(cfg.areas) and len(msgs.calls) == len(cfg.areas)
 
     path = ai_outlook.export_outlooks(conn, cfg, tmp_path / "ai")
     summary = json.loads(path.read_text())
-    assert len(summary["areas"]) == 7
+    assert len(summary["areas"]) == len(cfg.areas)
     rev = json.loads((tmp_path / "ai" / "revelstoke.json").read_text())
     assert rev["headline"] == SAMPLE["headline"] and rev["local_date"] == "2026-12-02"
     assert "avalanche.ca" in rev["disclaimer"]

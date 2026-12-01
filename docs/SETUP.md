@@ -63,7 +63,7 @@ avalanche) and a social caption for Reels/Stories.
 Without the secret the step simply skips itself and the rest of the pipeline runs as before.
 
 Cost: about 5,000 input and 1,000–3,000 output tokens per area per rewrite,
-roughly 5–7 US cents each. With the defaults that is at most about 28 rewrites a
+roughly 5–7 US cents each. With the defaults that is at most about 4 rewrites per area a
 day, so around US$1–2 a day, often less. Each run log prints the tokens used.
 Setting `AI_MIN_HOURS` to `12` roughly halves it. A monthly spend limit can be
 set in the Claude Console under **Limits**.
