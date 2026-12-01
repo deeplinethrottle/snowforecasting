@@ -7,6 +7,8 @@
 <title>DeepLineThrottle Snow Forecast</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
 /* VOICE work: a rider's snow report, dense and exact
    IDEA the trailhead snow board: every area ranked by fresh snow, then one area day by day
@@ -100,7 +102,19 @@ footer a,.sub a,.note a{color:inherit}
 .ai ul{margin:0 0 10px;padding-left:1.2em}.ai li{margin-bottom:4px}
 .ai li.here{background:var(--bg);border-radius:4px;padding:2px 6px;margin-left:-6px}
 .ai .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:4px 24px}
-@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+.side{display:grid;gap:16px}
+.mapwrap{padding:0;overflow:hidden}
+#map{height:420px;background:var(--panel)}
+.maphead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:12px 16px 8px}
+.maphead h2{margin:0}
+.mapkey{display:flex;align-items:center;gap:8px;padding:8px 16px 12px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.mapkey .ramp{width:90px;height:10px;border-radius:5px;background:linear-gradient(90deg,#dbe7fb,#0b3d91)}
+.pin{display:grid;place-items:center;border-radius:50%;font:800 15px/1 'Barlow Condensed',sans-serif;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.45);cursor:pointer}
+.pin.on{outline:3px solid var(--brand);outline-offset:1px}
+.pin.dim{opacity:.35}
+.leaflet-container{font:13px Inter,system-ui,sans-serif}
+.leaflet-popup-content a{color:#1d5fd0}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}#map{height:340px}}
 @media(max-width:600px){.board .r{grid-template-columns:6.8em minmax(0,1fr) 6.2em}.row .lab{width:100%}table{font-size:13px}th,td{padding:6px 5px}.fig{height:240px}.filters{position:static}}
 </style>
 </head>
@@ -233,10 +247,12 @@ function render(){
         <div class="legend"><span><i style="background:var(--snow)"></i>Best estimate</span><span>|—| Low to high across models</span><span>Confidence ${confDots('high')} high ${confDots('medium')} medium ${confDots('low')} low</span></div>
         ${partial ? `<p class="note">Some of these dates are beyond the 16-day model range, so totals cover only the days we have. See the monthly outlook below for the rest.</p>`:''}
       </section>
+      <div class="side"><div class="panel mapwrap"><div class="maphead"><h2>Map</h2><span class="note" style="margin:0">Tap a pin for its forecast</span></div><div id="mapSlot"></div>
+        <div class="mapkey"><span>Fresh snow, ${esc(label.toLowerCase())}</span><span>0</span><span class="ramp"></span><span>${Math.round(pinMax(areas))} cm</span><span>· Layers: top right</span></div></div>
       <aside class="panel"><h2>Avalanche danger${avyDay ? ', ' + esc(avyDay===d0 ? 'today' : fmt(avyDay)) : ''}</h2>
         <div class="avy"><div class="a h"><div></div><div>Alpine</div><div>Treeline</div><div>Below</div></div>${avy}</div>
         <p class="note">From Avalanche Canada. Hyder is outside their forecast areas. Tap an area for the full bulletin.</p>
-      </aside>
+      </aside></div>
     </div>
     <section class="detail" id="detail"></section>`;
   $('app').querySelectorAll('[data-focus]').forEach(el => {
@@ -244,6 +260,7 @@ function render(){
     el.addEventListener('click', go); el.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();go();} });
   });
   renderDetail();
+  drawMap(areas);
 }
 
 function renderDetail(){
@@ -337,15 +354,71 @@ function drawChart(a, days, byDay){
   svg.onpointerleave = () => { tip?.remove(); tip = null; };
 }
 
+// ---------- Map ----------
+let MAP = null, PINS = null, AVYGEO = null, AVYLAYER = null, STNS = null, mapArea = null;
+const mapBox = document.createElement('div'); mapBox.id = 'map';
+const pinAreas = () => S.areas.filter(a => !kidsOf(a.id).length);   // spots, plus areas without spots
+const pinMax = () => Math.max(5, ...pinAreas().map(a => total(a.id, st.from, st.to).snow ?? 0));
+const snowColor = (v, max) => { const p = Math.round(100 * Math.min(1, Math.sqrt((v||0)/max)));
+  return [`color-mix(in oklab, #0b3d91 ${p}%, #dbe7fb)`, p > 45 ? '#fff' : '#0d1117']; };
+const DCOL = ['#c7ccd3','#52ba4a','#fff300','#f79218','#ef1c29','#1a1a1a'];
+
+function initMap(){
+  const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom:16, subdomains:'abc',
+    attribution:'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | Style &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'});
+  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:17,
+    attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'});
+  MAP = L.map(mapBox, {scrollWheelZoom:false, zoomSnap:.5, layers:[topo]});
+  PINS = L.layerGroup().addTo(MAP);
+  AVYLAYER = L.geoJSON(null, {style: f => { const n = DANGER[(avyFor(f).alpine||'').toLowerCase()] || 0;
+      return {color: DCOL[n], weight:1.5, fillColor: DCOL[n], fillOpacity:.28}; },
+    onEachFeature: (f, l) => l.on('click', () => { const r = avyFor(f), p = f.properties;
+      l.bindPopup(`<b>${esc(p.title||'Avalanche forecast region')}</b><br>Alpine: ${esc(r.alpine||'no rating')}<br>Treeline: ${esc(r.treeline||'no rating')}<br>Below treeline: ${esc(r.below_treeline||'no rating')}${r.date?'<br>'+esc(fmt(r.date)):''}${p.url?`<br><a href="${esc(p.url)}">Full bulletin on avalanche.ca</a>`:''}`).openPopup(); }) });
+  if(AVYGEO) AVYLAYER.addData(AVYGEO);
+  STNS = L.layerGroup();
+  const seen = new Set();
+  S.areas.forEach(a => (a.stations||[]).forEach(s => { if(s.lat==null || seen.has(s.station_id)) return; seen.add(s.station_id);
+    L.circleMarker([s.lat, s.lon], {radius:5, color:'#fff', weight:1.5, fillColor:'#0d1117', fillOpacity:.9})
+      .bindTooltip(`Snow pillow ${esc(s.name||s.station_id)}${s.elevation_m?' · '+Math.round(s.elevation_m)+' m':''}`).addTo(STNS); }));
+  const over = {}; if(AVYGEO?.features?.length) over['Avalanche danger (alpine)'] = AVYLAYER; if(seen.size) over['Snow pillow stations'] = STNS;
+  L.control.layers({'Terrain':topo, 'Satellite':sat}, over, {position:'topright'}).addTo(MAP);
+  L.control.scale({imperial:false}).addTo(MAP);
+}
+function avyFor(f){ const d0 = today(), days = f.properties.days || [];
+  return days.find(x => x.date === d0) || days.find(x => x.date > d0) || days[0] || {}; }
+
+function drawMap(areas){
+  const slot = $('mapSlot'); if(!slot) return;
+  if(!window.L){ slot.closest('.mapwrap').hidden = true; return; }
+  slot.appendChild(mapBox);
+  if(!MAP) initMap();
+  MAP.invalidateSize();
+  const shown = new Set(areas.flatMap(a => [a.id, ...kidsOf(a.id).map(k => k.id)]));
+  const max = pinMax(); PINS.clearLayers();
+  const pts = [];
+  pinAreas().forEach(a => { if(a.lat == null) return;
+    const t = total(a.id, st.from, st.to), [bg, fg] = snowColor(t.snow, max), kid = !!a.parent, sz = kid ? 30 : 36;
+    const m = L.marker([a.lat, a.lon], {riseOnHover:true, keyboard:true, title:a.name, icon: L.divIcon({className:'', iconSize:[sz,sz],
+      html:`<div class="pin ${a.id===st.focus?'on':''} ${shown.has(a.id)?'':'dim'}" style="width:${sz}px;height:${sz}px;background:${bg};color:${fg}">${t.snow==null?'–':Math.round(t.snow)}</div>`})});
+    m.bindTooltip(`<b>${esc(kid ? a.name+' ('+(S.areas.find(x=>x.id===a.parent)?.name||'')+')' : a.name)}</b><br>${cm(t.snow)} cm${t.low!=null&&t.high>t.low?` (${cm(t.low)}–${cm(t.high)})`:''}`, {direction:'top', offset:[0,-sz/2]});
+    m.on('click', () => { if(st.area !== 'all' && st.area !== rootOf(a.id)) st.area = 'all'; st.focus = a.id; render();
+      $('detail').scrollIntoView({behavior:'smooth', block:'start'}); });
+    m.addTo(PINS); if(shown.has(a.id)) pts.push([a.lat, a.lon]);
+  });
+  if(mapArea !== st.area && pts.length){ mapArea = st.area;
+    pts.length === 1 ? MAP.setView(pts[0], 9) : MAP.fitBounds(pts, {padding:[30,30], maxZoom:10}); }
+}
+
 async function load(){
   try {
-    if(window.SNOW_DATA){ S = window.SNOW_DATA.summary; Object.assign(D, window.SNOW_DATA.areas); (window.SNOW_DATA.ai?.areas||[]).forEach(x => AI[x.id] = x); }
+    if(window.SNOW_DATA){ S = window.SNOW_DATA.summary; Object.assign(D, window.SNOW_DATA.areas); (window.SNOW_DATA.ai?.areas||[]).forEach(x => AI[x.id] = x); AVYGEO = window.SNOW_DATA.avy || null; }
     else {
       const bust = '?t=' + Math.floor(Date.now()/6e5);
       S = await (await fetch(DATA + 'summary.json' + bust)).json();
       await Promise.all(S.areas.map(async a => { try { D[a.id] = await (await fetch(DATA + 'areas/' + a.id + '.json' + bust)).json(); } catch(e){ D[a.id] = {daily:[]}; } }));
       // AI outlooks are optional: the dashboard works without them.
       try { const ai = await (await fetch(DATA + 'ai/summary.json' + bust)).json(); (ai.areas||[]).forEach(x => AI[x.id] = x); } catch(e){}
+      try { AVYGEO = await (await fetch(DATA + 'avalanche_regions.geojson' + bust)).json(); } catch(e){}
     }
   } catch(e){ $('app').innerHTML = '<p class="empty">The forecast data has not been published yet. It updates every 3 hours.</p>'; return; }
   const g = new Date(S.generated_at);

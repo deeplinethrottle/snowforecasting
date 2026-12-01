@@ -7,7 +7,8 @@ import sys
 import time
 
 from .config import load_config
-from .export import export
+from . import avalanche_map
+from .export import EXPORT_DIR, export
 from .sources import avalanche, bc_pillows, eccc_rdpa, nws, openmeteo, outlook
 from .store import connect
 from .summarize import summarize
@@ -63,6 +64,10 @@ def main(argv: list[str] | None = None) -> int:
         conn.commit()
     if args.command in ("export", "run"):
         print(f"export: {export(conn, cfg)}")
+        try:
+            print(f"avalanche-map: {avalanche_map.export(cfg, EXPORT_DIR)}")
+        except Exception as exc:
+            print(f"avalanche-map: FAILED {exc!r}")
     if args.command in ("status", "run"):
         cmd_status(conn)
     conn.close()
