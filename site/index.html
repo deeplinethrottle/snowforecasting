@@ -93,6 +93,7 @@ footer a,.sub a,.note a{color:inherit}
 .ai h3{font:800 24px/1.15 'Barlow Condensed',sans-serif;margin:4px 0 8px}
 .ai p{margin:0 0 10px;max-width:70ch}
 .ai ul{margin:0 0 10px;padding-left:1.2em}.ai li{margin-bottom:4px}
+.ai li.here{background:var(--bg);border-radius:4px;padding:2px 6px;margin-left:-6px}
 .ai .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:4px 24px}
 @media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.board .r{grid-template-columns:6.8em minmax(0,1fr) 6.2em}.row .lab{width:100%}table{font-size:13px}th,td{padding:6px 5px}.fig{height:240px}.filters{position:static}}
@@ -278,6 +279,8 @@ function aiPanel(a){
       ${conc ? `<div><b>Watch for</b><ul>${conc}</ul></div>` : ''}
     </div>
     <p><b>Model agreement: ${esc(ag.level||'')}.</b> ${esc(ag.summary||'')}</p>
+    ${(o.spots||[]).length ? `<div><b>By riding spot</b><ul>${o.spots.map(x => { const n = S.areas.find(y=>y.id===x.spot_id)?.name || x.spot_id;
+      return `<li${x.spot_id===a.id?' class="here"':''}><b>${esc(n)}</b>: ${esc(x.summary)}</li>`; }).join('')}</ul></div>` : ''}
     <p class="note">AI-written from public weather models. ${o.avalanche_advice ? esc(o.avalanche_advice) : 'Check <a href="https://avalanche.ca">avalanche.ca</a> before riding and carry rescue gear.'}</p>
   </div>`;
 }

@@ -33,7 +33,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from .config import Area, Config, load_config
+from .config import Area, Config, children, load_config
 from .export import EXPORT_DIR
 from .store import connect, now_utc
 from .summarize import AREA_DAILY, confidence, latest_values
@@ -43,7 +43,7 @@ MODEL = os.environ.get("AI_MODEL", "").strip() or "claude-opus-5-5"
 EFFORT = os.environ.get("AI_EFFORT", "").strip() or "medium"
 MIN_HOURS = float(os.environ.get("AI_MIN_HOURS", "").strip() or 6)
 FORECAST_DAYS = 10
-PROMPT_VERSION = "2"
+PROMPT_VERSION = "3"
 
 AI_TABLE = """
 CREATE TABLE IF NOT EXISTS ai_outlooks (
@@ -77,6 +77,7 @@ How to write:
 - Be honest. Never hype snow the models do not show. If it is a dry spell, say so.
 - Mention avalanche danger when it is Considerable or higher. Whenever you mention avalanches, point riders to the sources in the brief's avalanche_advice, worded the same way; do not name other avalanche websites. When the brief has no avalanche ratings, say there is no rating rather than guessing one. Never invent a rating that is not in the brief.
 - The social caption is for an Instagram Reel or Story: one or two punchy lines, at most one or two emoji, no hashtags, and do not quote avalanche danger ratings in it.
+- When the brief lists riding_spots, the area's numbers pool all of them. Compare the spots: where the most snow falls, differences in freezing level, wind or avalanche danger, and which spot to pick on which day. Give one or two sentences per spot in "spots", in the order listed. When there are no riding_spots, return an empty "spots" list.
 - Use only facts from the brief. Do not add information about places, events or conditions that the brief does not contain."""
 
 OUTLOOK_SCHEMA = {
@@ -127,8 +128,21 @@ OUTLOOK_SCHEMA = {
         },
         "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
         "social_caption": {"type": "string"},
+        "spots": {
+            "type": "array",
+            "description": "One entry per riding spot in the brief's riding_spots, in order; empty when there are none.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "spot_id": {"type": "string"},
+                    "summary": {"type": "string", "description": "1-2 sentences comparing this spot with the others."},
+                },
+                "required": ["spot_id", "summary"],
+                "additionalProperties": False,
+            },
+        },
     },
-    "required": ["headline", "outlook", "next_storm", "best_days", "model_agreement", "concerns", "confidence", "social_caption"],
+    "required": ["headline", "outlook", "next_storm", "best_days", "model_agreement", "concerns", "confidence", "social_caption", "spots"],
     "additionalProperties": False,
 }
 
@@ -144,8 +158,18 @@ def _r(v, nd=1):
 def build_brief(conn, cfg: Config, area: Area, today: date) -> dict:
     """Everything Claude needs for one area, as compact JSON-ready data."""
     end = today + timedelta(days=FORECAST_DAYS - 1)
-    vals = latest_values(conn, area.id, today, end)
     labels = {m.id: m.label for m in cfg.models.values()}
+    spots = children(cfg, area.id)
+
+    # An area with riding spots uses each model's average across its spots, the
+    # same models the area's blend pools.
+    sources = [spot.id for spot in spots] or [area.id]
+    pooled: dict[tuple, list[float]] = defaultdict(list)
+    for src in sources:
+        for k, v in latest_values(conn, src, today, end).items():
+            if v is not None:
+                pooled[k].append(v)
+    vals = {k: sum(v) / len(v) for k, v in pooled.items()}
 
     per_model: dict[str, dict[str, dict]] = defaultdict(lambda: defaultdict(dict))
     for (d, source, model, var), v in vals.items():
@@ -231,6 +255,31 @@ def build_brief(conn, cfg: Config, area: Area, today: date) -> dict:
         "avalanche_danger": avy,
         "avalanche_advice": area.avalanche_advice,
         "monthly_outlook": outlooks,
+        "riding_spots": [spot_brief(conn, spot, today, end) for spot in spots],
+    }
+
+
+def spot_brief(conn, spot: Area, today: date, end: date) -> dict:
+    """One riding spot's own blended days, for comparing spots inside an area."""
+    rows = conn.execute(
+        "SELECT * FROM area_daily WHERE area_id = ? AND valid_date BETWEEN ? AND ? ORDER BY valid_date",
+        (spot.id, today.isoformat(), end.isoformat()),
+    ).fetchall()
+    avy = conn.execute(
+        "SELECT alpine, treeline, below_treeline FROM avalanche WHERE area_id = ? AND valid_date >= ? "
+        "ORDER BY valid_date LIMIT 1", (spot.id, today.isoformat()),
+    ).fetchone()
+    return {
+        "spot_id": spot.id,
+        "name": spot.name,
+        "riding_elevation_m": spot.elevation_m,
+        "days": [
+            {"date": r["valid_date"], "snow_cm": r["snow_cm"], "range_cm": [r["snow_low_cm"], r["snow_high_cm"]],
+             "agreement": r["confidence"], "freezing_level_lowest_m": r["freezing_level_m"],
+             "gust_max_kmh": r["gust_max_kmh"]}
+            for r in rows
+        ],
+        "avalanche_danger_next": dict(avy) if avy else None,
     }
 
 
@@ -302,19 +351,24 @@ def export_outlooks(conn, cfg: Config, out_dir: Path = EXPORT_DIR / "ai") -> Pat
     out_dir.mkdir(parents=True, exist_ok=True)
     summary = {"generated_at": now_utc(), "disclaimer": DISCLAIMER, "areas": []}
     for area in cfg.areas.values():
-        row = latest_row(conn, area.id)
+        # A riding spot shows its area's outlook; spot_summary is the line about this spot.
+        row = latest_row(conn, area.parent or area.id)
         if row is None:
             continue
+        outlook = json.loads(row["outlook_json"])
         doc = {
             "id": area.id,
             "name": area.name,
             "spot": area.spot,
+            "outlook_for": area.parent or area.id,
             "local_date": row["local_date"],
             "generated_at": row["generated_at"],
             "ai_model": row["model"],
             "avalanche_advice": area.avalanche_advice,
-            **json.loads(row["outlook_json"]),
+            **outlook,
         }
+        if area.parent:
+            doc["spot_summary"] = next((x["summary"] for x in outlook.get("spots", []) if x["spot_id"] == area.id), None)
         summary["areas"].append(doc)
         (out_dir / f"{area.id}.json").write_text(json.dumps({**doc, "disclaimer": DISCLAIMER}, indent=1))
     path = out_dir / "summary.json"
@@ -333,6 +387,9 @@ def run(conn, cfg: Config, client, areas: list[str] | None = None, force: bool =
     result = {"written": [], "skipped": [], "failed": []}
     for area in cfg.areas.values():
         if areas and area.id not in areas:
+            continue
+        if area.parent:
+            # Spots are compared inside their area's outlook instead of getting their own.
             continue
         today = local_today(area.timezone, now)
         brief = build_brief(conn, cfg, area, today)
