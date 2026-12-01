@@ -98,6 +98,7 @@ async function show(){
     admin: `<p>You're an admin. <a href="./">Open the full forecast</a> or <a href="admin.html">manage members</a>.</p>`,
     pending: `<p>Thanks for signing up! Your account is waiting for approval. You'll get the detailed forecasts as soon as it's approved; the free forecast is open in the meantime.</p>`,
     blocked: `<p>Your access to the members area has been removed. Get in touch if you think this is a mistake.</p>`,
+    error: `<p class="msg err">We couldn't load your membership just now. Please reload the page; if it keeps happening, tell the site admin (the database may be missing read access, see docs/MEMBERS.md).</p>`,
   }[role] || '';
   app.innerHTML = `
     <h1>Your account</h1>
