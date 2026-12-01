@@ -1,3 +1,61 @@
 # DeepLineThrottle Snow Forecast
 
-Snowfall and riding-conditions forecasts for popular Alberta and BC snowmobile areas.
+Collects snowfall forecasts and observations for popular snowmobile areas in
+BC, Alberta and Hyder, Alaska, blends them into one number per area per day,
+and publishes JSON for the dashboard and the Reels/Stories generator.
+
+Areas: Revelstoke, Golden, Valemount, Blue River, McBride, Sicamous, Whistler, Hyder.
+Each one is forecast at a riding point and elevation (see `config/areas.toml`),
+not at the town.
+
+## How it works
+
+```
+ Open-Meteo (7 models) ─┐
+ NWS grid (Hyder)       ├─► daily_values ──► area_daily (blend) ──► exports/*.json
+ BC snow pillows        │   (SQLite, one         │
+ ECCC precip analysis   │    row per area,       └─ quick picks: Yesterday, Today,
+ Avalanche Canada       │
+ ECMWF seasonal + ERA5  ┘    date, source,          Tomorrow, This/Next Week,
+                             model, variable)       This/Next Month
+```
+
+- **Future days**: weighted blend of the models still in range (HRDPS weighted
+  highest for 48 h, then RDPS, ECMWF, and the rest). The spread between models
+  becomes a high / medium / low confidence label and a low–high range.
+- **Past days**: observed where possible: snow pillow depth change first, then
+  ECCC's precipitation analysis converted at 10:1 when it was below freezing at
+  riding elevation, then model estimates.
+- **Beyond ~16 days** (rest of This Month, Next Month): no centimetre totals;
+  the export marks how many days are covered and attaches monthly outlooks:
+  probability of above / near / below normal precipitation and temperature,
+  from the ECMWF seasonal ensemble compared with 30 years of ERA5 at the same point.
+- Every forecast is kept by the date it was issued, so later we can score which
+  model is most accurate for each area and weight it accordingly.
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+python -m snowforecast run          # collect + blend + export + status
+python -m snowforecast collect --only open-meteo nws
+python -m snowforecast status       # last result per source and area
+pytest -q
+```
+
+Data goes to `data/snow.db` and `data/exports/`. In production GitHub Actions
+runs it every 3 hours and publishes to the `data` branch
+(`.github/workflows/collect.yml`).
+
+Accounts, keys and permissions: [docs/SETUP.md](docs/SETUP.md).
+
+## Tables
+
+| Table | One row per |
+|---|---|
+| `daily_values` | area, date, source, model, variable, issue date |
+| `area_daily` | area, date: blended snow, range, confidence, temps, wind, freezing level, snow depth, avalanche ratings |
+| `avalanche` | area, date: alpine / treeline / below-treeline danger |
+| `outlooks` | area, period: above / near / below normal |
+| `stations` | snow pillow chosen for each area |
+| `runs` | every fetch, ok or error, for monitoring |
