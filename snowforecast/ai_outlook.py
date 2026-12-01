@@ -43,7 +43,7 @@ MODEL = os.environ.get("AI_MODEL", "").strip() or "claude-opus-5-5"
 EFFORT = os.environ.get("AI_EFFORT", "").strip() or "medium"
 MIN_HOURS = float(os.environ.get("AI_MIN_HOURS", "").strip() or 6)
 FORECAST_DAYS = 10
-PROMPT_VERSION = "1"
+PROMPT_VERSION = "2"
 
 AI_TABLE = """
 CREATE TABLE IF NOT EXISTS ai_outlooks (
@@ -75,7 +75,7 @@ How to write:
 - Plain language a rider understands on a phone. Short sentences. Centimetres and Celsius. Name days by weekday (e.g. "Thursday night"), using the dates given.
 - Sled-focused: fresh snow, when it lands, base, visibility, wind, rain risk, and the best days to go.
 - Be honest. Never hype snow the models do not show. If it is a dry spell, say so.
-- Mention avalanche danger when it is Considerable or higher, and always tell riders to check avalanche.ca and carry rescue gear when danger is mentioned. Never invent a rating that is not in the brief.
+- Mention avalanche danger when it is Considerable or higher. Whenever you mention avalanches, point riders to the sources in the brief's avalanche_advice, worded the same way; do not name other avalanche websites. When the brief has no avalanche ratings, say there is no rating rather than guessing one. Never invent a rating that is not in the brief.
 - The social caption is for an Instagram Reel or Story: one or two punchy lines, at most one or two emoji, no hashtags, and do not quote avalanche danger ratings in it.
 - Use only facts from the brief. Do not add information about places, events or conditions that the brief does not contain."""
 
@@ -229,6 +229,7 @@ def build_brief(conn, cfg: Config, area: Area, today: date) -> dict:
         "recent_days": recent,
         "latest_snow_depth_cm": depth,
         "avalanche_danger": avy,
+        "avalanche_advice": area.avalanche_advice,
         "monthly_outlook": outlooks,
     }
 
@@ -311,6 +312,7 @@ def export_outlooks(conn, cfg: Config, out_dir: Path = EXPORT_DIR / "ai") -> Pat
             "local_date": row["local_date"],
             "generated_at": row["generated_at"],
             "ai_model": row["model"],
+            "avalanche_advice": area.avalanche_advice,
             **json.loads(row["outlook_json"]),
         }
         summary["areas"].append(doc)
@@ -321,7 +323,7 @@ def export_outlooks(conn, cfg: Config, out_dir: Path = EXPORT_DIR / "ai") -> Pat
 
 
 DISCLAIMER = ("AI-written summary of public weather model forecasts. Conditions change fast in the mountains: "
-              "check avalanche.ca (or avalanche.org for Hyder) and carry rescue gear.")
+              "read the avalanche_advice for each area before riding.")
 
 
 def run(conn, cfg: Config, client, areas: list[str] | None = None, force: bool = False,

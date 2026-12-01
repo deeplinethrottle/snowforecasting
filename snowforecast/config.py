@@ -11,6 +11,10 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = Path(os.environ.get("SNOW_CONFIG", ROOT / "config" / "areas.toml"))
 
 
+DEFAULT_AVALANCHE_ADVICE = ("Check the Avalanche Canada forecast at avalanche.ca before riding "
+                            "and carry beacon, shovel and probe.")
+
+
 @dataclass(frozen=True)
 class Area:
     id: str
@@ -23,6 +27,7 @@ class Area:
     province: str
     nws_point: tuple[float, float] | None = None
     pillow_station: str | None = None
+    avalanche_advice: str = DEFAULT_AVALANCHE_ADVICE
 
 
 @dataclass(frozen=True)
@@ -56,6 +61,7 @@ def load_config(path: Path | str = CONFIG_PATH) -> Config:
             province=a.get("province", "BC"),
             nws_point=(float(nws[0]), float(nws[1])) if nws else None,
             pillow_station=a.get("pillow_station"),
+            avalanche_advice=a.get("avalanche_advice", DEFAULT_AVALANCHE_ADVICE),
         )
     models = {
         model_id: Model(

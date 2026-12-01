@@ -7,6 +7,8 @@
 #   lat / lon      riding point in decimal degrees
 #   elevation_m    riding elevation; models are downscaled to this height
 #   timezone       local day boundaries for "Today", "Yesterday" etc.
+#   avalanche_advice  optional: what riders should check for avalanche info
+#                  (default: the Avalanche Canada forecast at avalanche.ca)
 #   nws_point      optional US point for the US National Weather Service
 #                  (only Hyder, since NWS does not cover Canada)
 
@@ -85,6 +87,8 @@ elevation_m = 1300
 timezone = "America/Vancouver"
 province = "AK"
 nws_point = [55.98, -130.05]
+# No public avalanche forecast covers Hyder or the Salmon Glacier.
+avalanche_advice = "No official avalanche forecast covers Hyder or the Salmon Glacier. Check avalanche.ca for the nearest BC regional bulletins and avalanche.org for general avalanche information, assess the snowpack yourself, and carry beacon, shovel and probe."
 
 # Weather models pulled through Open-Meteo. Short-range high-resolution
 # models are weighted higher in the consensus while they are in range.

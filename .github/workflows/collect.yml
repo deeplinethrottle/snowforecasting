@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "17 */3 * * *"
   workflow_dispatch:
+    inputs:
+      ai_force:
+        description: "Rewrite every AI outlook now, even if nothing changed"
+        type: boolean
+        default: false
 
 concurrency:
   group: collect
@@ -45,7 +50,7 @@ jobs:
           AI_MODEL: ${{ vars.AI_MODEL }}
           AI_EFFORT: ${{ vars.AI_EFFORT }}
           AI_MIN_HOURS: ${{ vars.AI_MIN_HOURS }}
-        run: python -m snowforecast.ai_outlook
+        run: python -m snowforecast.ai_outlook ${{ inputs.ai_force && '--force' || '' }}
       - name: Publish to the data branch
         run: |
           cd data

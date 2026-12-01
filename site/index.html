@@ -278,7 +278,7 @@ function aiPanel(a){
       ${conc ? `<div><b>Watch for</b><ul>${conc}</ul></div>` : ''}
     </div>
     <p><b>Model agreement: ${esc(ag.level||'')}.</b> ${esc(ag.summary||'')}</p>
-    <p class="note">AI-written from public weather models. Check <a href="https://avalanche.ca">avalanche.ca</a> before riding and carry rescue gear.</p>
+    <p class="note">AI-written from public weather models. ${o.avalanche_advice ? esc(o.avalanche_advice) : 'Check <a href="https://avalanche.ca">avalanche.ca</a> before riding and carry rescue gear.'}</p>
   </div>`;
 }
 
