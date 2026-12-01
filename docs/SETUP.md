@@ -61,3 +61,37 @@ To use your own domain (for example `snow.deeplinethrottle.com`), add it under
 **Settings → Pages → Custom domain** and create the CNAME record it shows.
 
 To add your logo, put a `logo.png` (transparent, roughly 3:1) in `site/`.
+
+## 5. AI outlooks (Claude API key)
+
+After each collection run, Claude reads every model's numbers for each riding
+area, weighs where they agree, and writes a short sled-focused outlook:
+headline, 2–4 sentence outlook, next storm with a cm range, best riding days,
+model agreement (and which models are outliers), concerns (rain line, wind,
+avalanche) and a social caption for Reels/Stories.
+
+1. Sign in at https://platform.claude.com, add a payment method under
+   **Billing**, and create a key under **API keys** (name it e.g. `snowforecast-github`).
+2. In GitHub: **Settings → Secrets and variables → Actions → New repository secret**.
+   Name `ANTHROPIC_API_KEY`, value = the key.
+3. Optional repository **variables** (same page, *Variables* tab):
+   - `AI_MIN_HOURS` – minimum hours between rewrites of one area (default `6`).
+     An area is also rewritten when its local day rolls over. Unchanged data is never re-sent.
+   - `AI_MODEL` – default `claude-opus-5-5`.
+   - `AI_EFFORT` – `low`, `medium` (default) or `high`.
+
+Without the secret the step simply skips itself and the rest of the pipeline runs as before.
+
+Cost: about 5,000 input and 1,000–3,000 output tokens per area per rewrite,
+roughly 5–7 US cents each. With the defaults that is at most about 4 rewrites per area a
+day, so around US$1–2 a day, often less. Each run log prints the tokens used.
+Setting `AI_MIN_HOURS` to `12` roughly halves it. A monthly spend limit can be
+set in the Claude Console under **Limits**.
+
+Output (on the `data` branch):
+
+- `exports/ai/summary.json` – every area's latest outlook
+- `exports/ai/<area>.json` – one area's outlook
+- table `ai_outlooks` in `snow.db` – every outlook ever written, for review
+
+To see exactly what Claude is given for an area: `python -m snowforecast.ai_outlook --brief revelstoke`.

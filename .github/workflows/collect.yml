@@ -36,6 +36,16 @@ jobs:
           OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
           SNOW_USER_AGENT: ${{ vars.SNOW_USER_AGENT }}
         run: python -m snowforecast run
+      - name: AI outlooks per area (Claude)
+        # Skips itself when the ANTHROPIC_API_KEY secret is missing. A failure here
+        # never blocks publishing the forecast data.
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          AI_EFFORT: ${{ vars.AI_EFFORT }}
+          AI_MIN_HOURS: ${{ vars.AI_MIN_HOURS }}
+        run: python -m snowforecast.ai_outlook
       - name: Publish to the data branch
         run: |
           cd data

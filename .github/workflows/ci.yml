@@ -36,3 +36,9 @@ jobs:
           name: exports
           path: ${{ runner.temp }}/exports
           retention-days: 7
+      - name: AI outlook brief (no API call)
+        env:
+          SNOW_DB: ${{ runner.temp }}/snow.db
+        run: |
+          python -m snowforecast.ai_outlook --brief revelstoke > brief.json
+          python -c "import json; b=json.load(open('brief.json')); d=b['forecast_days']; print('::notice title=ai brief::' + str(len(d)) + ' days; day0 ' + json.dumps(d[0])[:3000])"

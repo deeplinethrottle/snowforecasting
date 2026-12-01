@@ -88,6 +88,12 @@ td.today{box-shadow:inset 3px 0 var(--brand)}
 footer{border-top:1px solid var(--rule);padding-block:18px;font-size:13px;color:var(--muted)}
 footer a,.sub a,.note a{color:inherit}
 .empty{padding:40px 0;color:var(--muted)}
+.ai{margin:18px 0 22px;border-left:4px solid var(--brand)}
+.ai .tag{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.ai h3{font:800 24px/1.15 'Barlow Condensed',sans-serif;margin:4px 0 8px}
+.ai p{margin:0 0 10px;max-width:70ch}
+.ai ul{margin:0 0 10px;padding-left:1.2em}.ai li{margin-bottom:4px}
+.ai .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:4px 24px}
 @media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.board .r{grid-template-columns:6.8em minmax(0,1fr) 6.2em}.row .lab{width:100%}table{font-size:13px}th,td{padding:6px 5px}.fig{height:240px}.filters{position:static}}
 </style>
@@ -118,7 +124,7 @@ const DATA = 'data/';
 const PICKS = [['yesterday','Yesterday'],['today','Today'],['tomorrow','Tomorrow'],['this_week','This Week'],['next_week','Next Week'],['this_month','This Month'],['next_month','Next Month']];
 const DANGER = {low:1,moderate:2,considerable:3,high:4,extreme:5};
 const st = {area:'all', pick:'next_week', from:null, to:null, focus:null};
-let S = null; const D = {};
+let S = null; const D = {}; const AI = {};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso = d => d.toISOString().slice(0,10);
@@ -246,12 +252,34 @@ function renderDetail(){
         <div class="stat"><b>${cm(tc.snow_depth_cm)}${tc.snow_depth_cm!=null?' cm':''}</b><span>snow depth (pillow)</span></div>
         <div class="stat"><b>${tc.freezing_level_m!=null?Math.round(tc.freezing_level_m)+' m':'–'}</b><span>freezing level today</span></div>
       </div></div>
+    ${aiPanel(a)}
     <div class="fig" id="fig"><svg></svg></div>
     <div class="legend"><span><i style="background:var(--snow)"></i>Forecast</span><span><i style="background:var(--snow2)"></i>Observed / estimated</span><span><i style="background:var(--brand)"></i>Today</span><span>|—| model range</span></div>
     ${outl.length ? `<div class="outlook panel"><h2>Monthly outlook</h2>${outl.map(o=>`<p><b>${esc(fmt(o.period_start,{month:'long',timeZone:'UTC'}))} ${o.variable==='precip'?'snowfall / precipitation':'temperature'}:</b> ${esc(word[o.category]||o.category)}${o.probability!=null&&o.category!=='none'?` (${Math.round(o.probability)}% chance)`:''}</p>`).join('')}<p class="note">Beyond 16 days we compare the ECMWF seasonal ensemble with 30 years of history at this spot instead of giving centimetres.</p></div>`:''}
     <div class="scroll"><table class="tnum"><thead><tr><th>Day</th><th>Snow cm</th><th>Range</th><th>Confidence</th><th>High °C</th><th>Low °C</th><th>Wind km/h</th><th>Gusts</th><th>Freezing lvl</th><th>Avy alpine</th></tr></thead>
     <tbody>${days.filter(d=>d>=st.from&&d<=st.to||Math.round((pd(st.to)-pd(st.from))/864e5)<6).map(d=>{const r=byDay[d]||{};return `<tr><td class="${d===a.today?'today':''}">${esc(fmt(d))}</td><td><b>${cm(r.snow_cm)}</b></td><td>${r.snow_low_cm!=null&&r.snow_high_cm>r.snow_low_cm?cm(r.snow_low_cm)+'–'+cm(r.snow_high_cm):''}</td><td>${r.confidence?esc(r.confidence):esc(r.basis||'')}</td><td>${cm(r.temp_max_c)}</td><td>${cm(r.temp_min_c)}</td><td>${r.wind_max_kmh!=null?Math.round(r.wind_max_kmh):'–'}</td><td>${r.gust_max_kmh!=null?Math.round(r.gust_max_kmh):'–'}</td><td>${r.freezing_level_m!=null?Math.round(r.freezing_level_m)+' m':'–'}</td><td>${r.avy_alpine?esc(r.avy_alpine):'–'}</td></tr>`;}).join('')}</tbody></table></div>`;
   drawChart(a, days, byDay);
+}
+
+function aiPanel(a){
+  const o = AI[a.id]; if(!o) return '';
+  const when = new Date(o.generated_at).toLocaleString('en-CA',{timeZone:'America/Edmonton',weekday:'short',hour:'numeric',minute:'2-digit'});
+  const ns = o.next_storm || {};
+  const storm = ns.expected ? `<p><b>Next storm:</b> ${esc(ns.start_date ? fmt(ns.start_date) : '')}${ns.end_date && ns.end_date!==ns.start_date ? ' to '+esc(fmt(ns.end_date)) : ''}, ${cm(ns.snow_low_cm)}–${cm(ns.snow_high_cm)} cm. ${esc(ns.summary)}</p>` : '';
+  const best = (o.best_days||[]).map(b=>`<li><b>${esc(fmt(b.date))}</b>: ${esc(b.why)}</li>`).join('');
+  const conc = (o.concerns||[]).map(c=>`<li>${esc(c)}</li>`).join('');
+  const ag = o.model_agreement || {};
+  return `<div class="ai panel">
+    <div class="tag">AI outlook · ${esc(o.confidence||'')} confidence · ${esc(when)} MT</div>
+    <h3>${esc(o.headline)}</h3>
+    <p>${esc(o.outlook)}</p>${storm}
+    <div class="cols">
+      ${best ? `<div><b>Best days</b><ul>${best}</ul></div>` : ''}
+      ${conc ? `<div><b>Watch for</b><ul>${conc}</ul></div>` : ''}
+    </div>
+    <p><b>Model agreement: ${esc(ag.level||'')}.</b> ${esc(ag.summary||'')}</p>
+    <p class="note">AI-written from public weather models. Check <a href="https://avalanche.ca">avalanche.ca</a> before riding and carry rescue gear.</p>
+  </div>`;
 }
 
 function drawChart(a, days, byDay){
@@ -292,11 +320,13 @@ function drawChart(a, days, byDay){
 
 async function load(){
   try {
-    if(window.SNOW_DATA){ S = window.SNOW_DATA.summary; Object.assign(D, window.SNOW_DATA.areas); }
+    if(window.SNOW_DATA){ S = window.SNOW_DATA.summary; Object.assign(D, window.SNOW_DATA.areas); (window.SNOW_DATA.ai?.areas||[]).forEach(x => AI[x.id] = x); }
     else {
       const bust = '?t=' + Math.floor(Date.now()/6e5);
       S = await (await fetch(DATA + 'summary.json' + bust)).json();
       await Promise.all(S.areas.map(async a => { try { D[a.id] = await (await fetch(DATA + 'areas/' + a.id + '.json' + bust)).json(); } catch(e){ D[a.id] = {daily:[]}; } }));
+      // AI outlooks are optional: the dashboard works without them.
+      try { const ai = await (await fetch(DATA + 'ai/summary.json' + bust)).json(); (ai.areas||[]).forEach(x => AI[x.id] = x); } catch(e){}
     }
   } catch(e){ $('app').innerHTML = '<p class="empty">The forecast data has not been published yet. It updates every 3 hours.</p>'; return; }
   const g = new Date(S.generated_at);
