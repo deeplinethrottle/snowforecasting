@@ -1,0 +1,38 @@
+# DeepLineThrottle Snow Report: Instagram Reels and Stories.
+#
+# The generator (python -m snowforecast.social render) reads the forecast
+# exports and writes reel.mp4, story.png and caption.txt. Edit this file to
+# change what goes into them; the next run picks it up.
+
+[report]
+title = "Snow Report"
+# The report's date is "today" in this time zone.
+timezone = "America/Edmonton"
+# Areas in the Reel, in this order. Riding spots (Boulder, Frisby, ...) are
+# shown inside their area's slide.
+areas = ["revelstoke", "golden", "valemount", "blue_river", "mcbride", "sicamous", "whistler", "hyder"]
+# The big number on each slide: total snow over this many days, starting today.
+window_days = 3
+# Days in each area's bar chart.
+chart_days = 5
+# Where viewers find the full forecast (shown on the last slide and in the caption).
+dashboard_url = "deeplinethrottle.github.io/snowforecasting"
+# Avalanche Canada danger ratings in the media. Keep false until Avalanche
+# Canada has agreed to their use in DeepLineThrottle Reels and Stories.
+# The general "check avalanche.ca, carry beacon, shovel and probe" reminder
+# is always shown.
+show_avalanche_ratings = false
+# Optional background music for the Reel: a royalty-free track you are allowed
+# to use, committed to the repo (e.g. "assets/audio/track.mp3"). Empty = silent;
+# you can still add Instagram music by hand when posting from the app.
+audio = ""
+
+[caption]
+# Instagram allows at most 30 hashtags and 2,200 characters.
+hashtags = [
+  "DeepLineThrottle", "snowreport", "sledding", "snowmobile", "sledlife",
+  "backcountry", "bcsledding", "britishcolumbia", "alberta", "powder",
+  "revelstoke", "goldenbc", "valemount", "blueriver", "mcbride",
+  "sicamous", "whistler", "hyder",
+]
+footer = "AI-assisted summary of public weather models. Conditions change fast: check avalanche.ca before you ride and carry beacon, shovel and probe."

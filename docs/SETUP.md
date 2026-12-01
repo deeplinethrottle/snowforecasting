@@ -138,3 +138,7 @@ Counting starts on the next visit. Sign in at
 
 Visits from `localhost` are not counted. To skip your own visits, open
 `https://deeplinethrottle.goatcounter.com/ignore` once on each of your devices.
+
+## 7. Instagram Snow Reports
+
+Reels, Stories and automatic posting: see [INSTAGRAM.md](INSTAGRAM.md).

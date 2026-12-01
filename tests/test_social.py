@@ -1,0 +1,96 @@
+import json
+from datetime import date, timedelta
+
+import pytest
+
+PIL = pytest.importorskip("PIL")
+
+from snowforecast.social.caption import build_caption, caption_marker  # noqa: E402
+from snowforecast.social.data import SocialConfig, build_report, clean_text, load_social_config  # noqa: E402
+from snowforecast.social.render import H, W, render_reel, render_story  # noqa: E402
+
+TODAY = date(2026, 12, 1)
+
+
+def _daily(snow, avy="considerable"):
+    return [{"valid_date": (TODAY + timedelta(days=i)).isoformat(), "snow_cm": s, "snow_low_cm": s / 2,
+             "snow_high_cm": s * 2, "confidence": "medium", "temp_max_c": -3, "temp_min_c": -8,
+             "gust_max_kmh": 20, "avy_alpine": avy, "avy_treeline": "moderate", "avy_below_treeline": "low"}
+            for i, s in enumerate(snow)]
+
+
+@pytest.fixture
+def exports(tmp_path):
+    (tmp_path / "areas").mkdir()
+    (tmp_path / "ai").mkdir()
+    areas = {
+        "revelstoke": ("Revelstoke", None, ["revelstoke_joss"], [10, 2, 3, 0, 0]),
+        "revelstoke_joss": ("Joss Mountain", "revelstoke", [], [12, 2, 3, 0, 0]),
+        "golden": ("Golden", None, [], [1, 0, 0, 0, 20]),
+    }
+    for aid, (name, parent, spots, snow) in areas.items():
+        (tmp_path / "areas" / f"{aid}.json").write_text(json.dumps({
+            "id": aid, "name": name, "spot": name, "province": "BC", "today": TODAY.isoformat(),
+            "parent": parent, "spots": spots, "daily": _daily(snow)}))
+    (tmp_path / "ai" / "revelstoke.json").write_text(json.dumps({
+        "headline": "Avalanche danger Considerable, big snow Tuesday",
+        "social_caption": "Revy is getting a fresh coat 🏔️",
+        "best_days": [{"date": "2026-12-02", "why": "x"}],
+        "model_agreement": {"level": "high"}}))
+    (tmp_path / "ai" / "summary.json").write_text("{}")
+    (tmp_path / "summary.json").write_text(json.dumps({"generated_at": "2026-12-01T12:00:00+00:00", "areas": []}))
+    return tmp_path
+
+
+def cfg(**kw):
+    base = dict(areas=["revelstoke", "golden"], window_days=3, chart_days=5, hashtags=["DeepLineThrottle", "#sledding"],
+                footer="Check avalanche.ca.", dashboard_url="example.org")
+    base.update(kw)
+    return SocialConfig(**base)
+
+
+def test_repo_config_loads():
+    c = load_social_config()
+    assert c.show_avalanche_ratings is False
+    assert len(c.hashtags) <= 30
+    assert "revelstoke" in c.areas
+
+
+def test_report_numbers_and_ranking(exports):
+    r = build_report(exports, cfg(), TODAY)
+    rev, gold = r.areas
+    assert rev.window_cm == 15 and rev.window_low_cm == 7.5 and rev.window_high_cm == 30
+    assert gold.window_cm == 1  # the day-5 storm is outside the 3-day window
+    assert [a.id for a in r.ranked] == ["revelstoke", "golden"]
+    assert rev.spots[0].name == "Joss Mountain" and rev.spots[0].window_cm == 17
+    assert rev.best_day == date(2026, 12, 2) and rev.agreement == "high"
+    assert len(rev.days) == 5 and gold.days[4].snow_cm == 20
+
+
+def test_avalanche_text_kept_out_unless_enabled(exports):
+    off = build_report(exports, cfg(), TODAY).areas[0]
+    assert "valanche" not in off.headline and off.headline  # fell back to a numbers headline
+    on = build_report(exports, cfg(show_avalanche_ratings=True), TODAY).areas[0]
+    assert on.headline.startswith("Avalanche danger")
+    assert clean_text("Danger is High today", False) == ""
+    assert clean_text("Fresh coat 🏔️ today", False) == "Fresh coat today"
+
+
+def test_caption(exports):
+    r = build_report(exports, cfg(), TODAY)
+    text = build_caption(r)
+    assert text.startswith("❄️ " + caption_marker(r))
+    assert "• Revelstoke: 15 cm (8–30)" in text
+    assert "Revy is getting a fresh coat 🏔️" in text
+    assert "#DeepLineThrottle #sledding" in text
+    assert len(text) <= 2200
+
+
+def test_story_and_reel_render(exports, tmp_path):
+    r = build_report(exports, cfg(show_avalanche_ratings=True), TODAY)
+    story = render_story(r, tmp_path / "story.png")
+    from PIL import Image
+    assert Image.open(story).size == (W, H)
+    pytest.importorskip("imageio_ffmpeg")
+    reel = render_reel(r, tmp_path / "reel.mp4", fps=4)
+    assert reel.stat().st_size > 10_000

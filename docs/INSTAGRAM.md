@@ -1,0 +1,130 @@
+# Snow Report Reels and Stories
+
+Every time the dashboard republishes (every 3 hours), the site also renders a
+fresh **DeepLineThrottle Snow Report**:
+
+| File | What it is |
+| --- | --- |
+| `reel.mp4` | ~30 s vertical Reel (1080×1920, 30 fps, H.264): intro, "Where's it snowing?" leaderboard, one slide per riding area, outro with "link in bio" and the avalanche.ca reminder |
+| `story.png` | One Story image: every area ranked, plus the area with the most snow |
+| `cover.jpg` | Cover frame for the Reel |
+| `caption.txt` | Ready-to-paste caption with totals, the AI's social line and hashtags |
+
+They are served at **<https://deeplinethrottle.github.io/snowforecasting/social/>**,
+a preview page with download buttons and a "Copy caption" button.
+
+There are two ways to get them onto Instagram.
+
+## Option A: post by hand (no setup)
+
+1. On your phone, open <https://deeplinethrottle.github.io/snowforecasting/social/>.
+2. Tap **Download Reel** and **Download Story** (they land in Photos/Gallery).
+3. Tap **Copy caption**.
+4. In Instagram, post the Reel, paste the caption, and add a song from
+   Instagram's music library if you like. Post the Story; add a link sticker
+   pointing at the dashboard.
+
+## Option B: automatic posting (one-time setup, ~20 minutes)
+
+The workflow **Post Snow Report to Instagram** (`.github/workflows/social.yml`)
+posts the Reel and Story at **7:00 AM Alberta time** every day, using the
+official Instagram API. It never posts twice for the same day (it checks the
+account's recent posts first) and skips if the site has not published today's
+report yet.
+
+### 1. Make the Instagram account a professional account
+
+In the Instagram app: **Settings → Account type and tools → Switch to
+professional account**, then pick **Creator** or **Business**. Both are free.
+
+### 2. Create a Meta app
+
+1. Go to <https://developers.facebook.com/apps> and log in (any Facebook
+   account works; it is only the developer login).
+2. **Create app** → use case **"Manage messaging & content on Instagram"**
+   → name it e.g. *DeepLineThrottle Snow Report* → create.
+3. In the app's left menu open **Instagram → API setup with Instagram login**.
+4. Under **Generate access tokens**, click **Add account** and log in to the
+   DeepLineThrottle Instagram account. Approve the permissions
+   (`instagram_business_basic`, `instagram_business_content_publish`).
+5. Click **Generate token** next to the account. Copy:
+   - the **token** (long string starting with `IG...`), and
+   - the **Instagram user ID** (the number shown next to the account).
+
+The app can stay in **Development** mode: it only posts to your own account,
+which is already added to the app by step 4. No App Review is needed for that.
+
+### 3. Give them to GitHub
+
+In <https://github.com/deeplinethrottle/snowforecasting/settings/secrets/actions>:
+
+- **Secrets** tab → **New repository secret** → name `IG_ACCESS_TOKEN`, value: the token.
+- **Variables** tab → **New repository variable** → name `IG_USER_ID`, value: the user ID.
+
+### 4. Test without posting
+
+**Actions → Post Snow Report to Instagram → Run workflow**, leave
+**"Only check the setup"** ticked → **Run**. A green run that says
+*"Dry run: Instagram credentials work; nothing posted."* means you are set.
+
+To post today's report right now, run it again with the box unticked.
+
+### 5. Turn on daily posting
+
+**Variables** tab → **New repository variable** → `INSTAGRAM_AUTOPOST` = `true`.
+Set it to `false` (or delete it) to pause.
+
+### 6. Keep the token alive
+
+Tokens from step 2 last **60 days**. Either:
+
+- **Automatic:** create a fine-grained GitHub token at
+  <https://github.com/settings/personal-access-tokens/new> with access to only
+  `deeplinethrottle/snowforecasting` and the permission **Secrets: Read and
+  write**. Save it as the repository secret `GH_SECRETS_TOKEN`. Every Monday
+  the workflow then renews `IG_ACCESS_TOKEN` for another 60 days.
+- **By hand:** every ~50 days repeat step 2.5 and replace `IG_ACCESS_TOKEN`.
+
+If the account is connected to a Facebook Page and you prefer Facebook Login
+(for example with a non-expiring Business Manager system-user token), set the
+variable `IG_API_HOST` to `graph.facebook.com` and use that token and the
+Instagram business account id instead. Everything else is the same.
+
+## Changing the look and content
+
+Edit `config/social.toml`:
+
+- `areas`: which areas appear, in which order.
+- `window_days`: the big number on each slide (default: next 3 days).
+- `chart_days`: days in each slide's bar chart (default 5).
+- `hashtags` and `footer`: the caption.
+- `audio`: path to a royalty-free track committed to the repo (for example
+  `assets/audio/track.mp3`). Posts made through the API cannot use
+  Instagram's own music library, so leave this empty if you add music by hand.
+
+Logo: put the logo at `site/logo.png` (the dashboard uses the same file) and it
+appears next to the wordmark in the Reel and Story.
+
+Fonts are Barlow Condensed and Inter (the dashboard's fonts, SIL Open Font
+License), in `assets/fonts/`.
+
+Try it locally after a collection run:
+
+```bash
+pip install -r requirements-social.txt
+python -m snowforecast.social render --out out/social      # reads data/exports
+open out/social/index.html
+```
+
+## Avalanche ratings
+
+Avalanche Canada danger ratings are **kept out** of the Reel, Story and caption
+until Avalanche Canada agrees to their use in DeepLineThrottle posts. While
+that is off, AI headlines that mention avalanche danger are replaced with a
+plain snowfall headline. The general reminder "Check avalanche.ca before you
+ride. Carry beacon, shovel and probe." is always shown.
+
+Once permission is granted, set the repository variable
+`SOCIAL_SHOW_AVALANCHE` = `true` (or `show_avalanche_ratings = true` in
+`config/social.toml`). Each area slide then shows today's alpine, treeline and
+below-treeline ratings in Avalanche Canada's colours.

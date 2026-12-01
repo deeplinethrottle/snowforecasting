@@ -9,7 +9,7 @@ on:
     types: [completed]
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", ".github/workflows/pages.yml", "snowforecast/social/**", "config/social.toml", "assets/**"]
   workflow_dispatch:
 
 permissions:
@@ -41,6 +41,20 @@ jobs:
             git archive FETCH_HEAD exports | tar -x -C _site/data --strip-components=1
           fi
           ls -R _site | head -40
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-social.txt
+      - name: Render the Snow Report Reel and Story
+        # Served at <site>/social/ (preview page, reel.mp4, story.png, caption).
+        # A failure here never blocks the dashboard.
+        continue-on-error: true
+        env:
+          SOCIAL_SHOW_AVALANCHE: ${{ vars.SOCIAL_SHOW_AVALANCHE }}
+        run: |
+          pip install -q -r requirements-social.txt
+          python -m snowforecast.social render --exports _site/data --out _site/social
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
