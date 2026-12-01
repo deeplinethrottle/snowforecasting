@@ -20,6 +20,7 @@ SAMPLE = {
     "concerns": [],
     "confidence": "high",
     "social_caption": "Revy's about to get buried ❄️",
+    "spots": [{"spot_id": "revelstoke_frisby", "summary": "Frisby gets the most."}],
 }
 
 
@@ -79,7 +80,8 @@ def test_run_writes_skips_and_exports(tmp_path):
     cfg, conn = seeded_db(tmp_path)
     client, msgs = fake_client()
     res = ai_outlook.run(conn, cfg, client, now=NOW)
-    assert len(res["written"]) == len(cfg.areas) and not res["failed"]
+    top = [a for a in cfg.areas.values() if not a.parent]  # riding spots share their area's outlook
+    assert len(res["written"]) == len(top) and not res["failed"]
     call = msgs.calls[0]
     assert call["model"] == "claude-opus-5-5"
     assert call["output_config"]["format"]["schema"] is ai_outlook.OUTLOOK_SCHEMA
@@ -87,7 +89,7 @@ def test_run_writes_skips_and_exports(tmp_path):
 
     # Same data an hour later: nothing is regenerated.
     res = ai_outlook.run(conn, cfg, client, now=NOW + timedelta(hours=1))
-    assert len(res["skipped"]) == len(cfg.areas) and len(msgs.calls) == len(cfg.areas)
+    assert len(res["skipped"]) == len(top) and len(msgs.calls) == len(top)
 
     path = ai_outlook.export_outlooks(conn, cfg, tmp_path / "ai")
     summary = json.loads(path.read_text())
@@ -125,3 +127,23 @@ def test_hyder_gets_its_own_avalanche_advice(tmp_path):
     ai_outlook.run(conn, cfg, client, areas=["hyder"], now=NOW)
     ai_outlook.export_outlooks(conn, cfg, tmp_path / "ai")
     assert json.loads((tmp_path / "ai" / "hyder.json").read_text())["avalanche_advice"] == hy
+
+
+def test_revelstoke_compares_its_riding_spots(tmp_path, monkeypatch):
+    cfg, conn = seeded_db(tmp_path)
+    monkeypatch.setattr("snowforecast.summarize.local_today", lambda tz: TODAY)
+    summarize(conn, cfg)
+    spots = [a.id for a in cfg.areas.values() if a.parent == "revelstoke"]
+    assert {"revelstoke_frisby", "revelstoke_joss"} <= set(spots)
+    brief = ai_outlook.build_brief(conn, cfg, cfg.areas["revelstoke"], TODAY)
+    assert [s["spot_id"] for s in brief["riding_spots"]] == spots
+    assert brief["riding_spots"][0]["days"][0]["snow_cm"] is not None
+    assert ai_outlook.build_brief(conn, cfg, cfg.areas["golden"], TODAY)["riding_spots"] == []
+
+    client, msgs = fake_client()
+    ai_outlook.run(conn, cfg, client, now=NOW)
+    assert not any("revelstoke_" in c["messages"][0]["content"].split('"area":')[1][:40] for c in msgs.calls)
+    ai_outlook.export_outlooks(conn, cfg, tmp_path / "ai")
+    frisby = json.loads((tmp_path / "ai" / "revelstoke_frisby.json").read_text())
+    assert frisby["outlook_for"] == "revelstoke" and frisby["spot_summary"] == "Frisby gets the most."
+    assert frisby["headline"] == SAMPLE["headline"]

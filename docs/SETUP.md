@@ -103,3 +103,7 @@ open **Actions → Collect forecasts → Run workflow** and tick
 Each area's avalanche pointer comes from `avalanche_advice` in
 `config/areas.toml` (default: Avalanche Canada). Hyder has its own wording
 because no official avalanche forecast covers it.
+
+Areas with riding spots (for example Revelstoke: Boulder, Frisby, Joss) get one
+outlook that compares the spots; each spot's page shows that outlook with its
+own line highlighted. Spots do not cost extra API calls.
