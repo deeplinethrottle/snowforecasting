@@ -58,17 +58,69 @@ province = "BC"
 
 [areas.golden]
 name = "Golden"
-spot = "Quartz Creek"
+spot = "Quartz Creek, Silent Pass, Gorman Lake"
 lat = 51.40
 lon = -117.20
 elevation_m = 1900
 timezone = "America/Edmonton"
 province = "BC"
 
+# Golden riding spots. Golden's own numbers blend all three.
+[areas.golden_quartz]
+name = "Quartz Creek"
+parent = "golden"
+spot = "Quartz Creek"
+lat = 51.4
+lon = -117.2
+elevation_m = 1900
+timezone = "America/Edmonton"
+province = "BC"
+
+[areas.golden_silent_pass]
+name = "Silent Pass"
+parent = "golden"
+spot = "Silent Pass"
+lat = 51.62
+lon = -117.2
+elevation_m = 1900
+timezone = "America/Edmonton"
+province = "BC"
+
+[areas.golden_gorman]
+name = "Gorman Lake"
+parent = "golden"
+spot = "Gorman Lake"
+lat = 51.2
+lon = -116.85
+elevation_m = 1900
+timezone = "America/Edmonton"
+province = "BC"
+
 [areas.valemount]
 name = "Valemount"
+spot = "Clemina Creek, Allan Creek"
+lat = 52.56
+lon = -119.05
+elevation_m = 1900
+timezone = "America/Vancouver"
+province = "BC"
+
+# Valemount riding spots. Valemount's own numbers blend both.
+[areas.valemount_clemina]
+name = "Clemina Creek"
+parent = "valemount"
 spot = "Clemina Creek"
 lat = 52.56
+lon = -119.05
+elevation_m = 1900
+timezone = "America/Vancouver"
+province = "BC"
+
+[areas.valemount_allan]
+name = "Allan Creek"
+parent = "valemount"
+spot = "Allan Creek"
+lat = 52.35
 lon = -119.05
 elevation_m = 1900
 timezone = "America/Vancouver"
