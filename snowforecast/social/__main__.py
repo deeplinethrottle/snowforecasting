@@ -110,11 +110,17 @@ def cmd_post(args) -> int:
         print("::notice title=Snow Report not posted::IG_USER_ID / IG_ACCESS_TOKEN are not set (see docs/INSTAGRAM.md)")
         return 0
     try:
+        who = ig.username()
+        want = cfg.instagram_username.lstrip("@").lower()
+        if want and who.lower() != want:
+            print(f"::error title=Wrong Instagram account::the token is for @{who}, not @{want}; nothing posted "
+                  "(see docs/INSTAGRAM.md step 2)")
+            return 1
         if ig.already_posted(m["marker"]) and not args.force:
             print(f"Already posted: {m['marker']}")
             return 0
         if args.dry_run:
-            print("Dry run: Instagram credentials work; nothing posted.")
+            print(f"Dry run: Instagram credentials work for @{who}; nothing posted.")
             return 0
         stamp = m["rendered_at"].replace(":", "")
         if not args.story_only:

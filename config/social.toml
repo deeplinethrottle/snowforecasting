@@ -30,6 +30,11 @@ audio = ""
 # Default: a frame from DeepLineThrottle's Respect The Send footage.
 background = "assets/backgrounds/sled-night.jpg"
 
+[instagram]
+# The account the workflow posts to. It refuses to post if the token belongs
+# to any other account (e.g. the personal @turbo_todd login).
+username = "deeplinethrottle"
+
 [caption]
 # Instagram allows at most 30 hashtags and 2,200 characters.
 hashtags = [

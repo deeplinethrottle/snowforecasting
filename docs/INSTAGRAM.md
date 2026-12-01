@@ -32,10 +32,20 @@ official Instagram API. It never posts twice for the same day (it checks the
 account's recent posts first) and skips if the site has not published today's
 report yet.
 
-### 1. Make the Instagram account a professional account
+Posts go to **@deeplinethrottle** (<https://www.instagram.com/deeplinethrottle/>),
+not @turbo_todd. Because @deeplinethrottle is a second account added under the
+@turbo_todd login, watch which account is active in each step below. As a
+safety net the workflow checks the account behind the token and refuses to
+post unless it is `deeplinethrottle` (set `instagram_username` in
+`config/social.toml` to change that).
 
-In the Instagram app: **Settings → Account type and tools → Switch to
-professional account**, then pick **Creator** or **Business**. Both are free.
+### 1. Make @deeplinethrottle a professional account
+
+In the Instagram app, tap your profile picture and **switch to
+@deeplinethrottle** first (hold the profile tab, or tap the username at the top
+of your profile). Then go to **Settings → Account type and tools → Switch to
+professional account** and pick **Creator** or **Business**. Both are free.
+This only changes @deeplinethrottle; @turbo_todd stays as it is.
 
 ### 2. Create a Meta app
 
@@ -44,10 +54,14 @@ professional account**, then pick **Creator** or **Business**. Both are free.
 2. **Create app** → use case **"Manage messaging & content on Instagram"**
    → name it e.g. *DeepLineThrottle Snow Report* → create.
 3. In the app's left menu open **Instagram → API setup with Instagram login**.
-4. Under **Generate access tokens**, click **Add account** and log in to the
-   DeepLineThrottle Instagram account. Approve the permissions
+4. Under **Generate access tokens**, click **Add account**. Instagram's login
+   window opens: log in as **deeplinethrottle**. If it shows @turbo_todd
+   already signed in, choose **Switch accounts** (or "Not you?") and pick
+   @deeplinethrottle; doing this step in a private/incognito browser window
+   avoids the mix-up. Approve the permissions
    (`instagram_business_basic`, `instagram_business_content_publish`).
-5. Click **Generate token** next to the account. Copy:
+5. Check the account listed is **deeplinethrottle**, then click
+   **Generate token** next to it. Copy:
    - the **token** (long string starting with `IG...`), and
    - the **Instagram user ID** (the number shown next to the account).
 
@@ -65,7 +79,9 @@ In <https://github.com/deeplinethrottle/snowforecasting/settings/secrets/actions
 
 **Actions → Post Snow Report to Instagram → Run workflow**, leave
 **"Only check the setup"** ticked → **Run**. A green run that says
-*"Dry run: Instagram credentials work; nothing posted."* means you are set.
+*"Dry run: Instagram credentials work for @deeplinethrottle; nothing posted."*
+means you are set. If it names @turbo_todd instead, the token is for the wrong
+account: redo step 2.4 signed in as deeplinethrottle.
 
 To post today's report right now, run it again with the box unticked.
 

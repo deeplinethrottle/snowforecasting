@@ -104,3 +104,27 @@ def test_caption_drops_detail_to_fit(exports):
     short = build_caption(r, budget=len(full) - 10)
     assert len(short) <= len(full) - 10
     assert "°C" not in short and short.startswith("❄️ ")
+
+
+def test_post_refuses_wrong_account(monkeypatch, capsys):
+    from snowforecast.social import __main__ as cli
+    from snowforecast.social import instagram
+    from snowforecast.timeutil import local_today
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"date": local_today("America/Edmonton").isoformat(), "rendered_at": "x", "reel": "reel.mp4",
+                    "marker": "m", "caption": "c", "cover": "cover.jpg", "story": "story.png"}
+
+    monkeypatch.setattr(cli.requests, "get", lambda *a, **k: Resp())
+    monkeypatch.setenv("IG_USER_ID", "1")
+    monkeypatch.setenv("IG_ACCESS_TOKEN", "t")
+    monkeypatch.setattr(instagram.Instagram, "username", lambda self: "turbo_todd")
+    posted = []
+    monkeypatch.setattr(instagram.Instagram, "post_reel", lambda self, *a: posted.append(a))
+    assert cli.main(["post", "--site", "https://example.org"]) == 1
+    assert not posted
+    assert "not @deeplinethrottle" in capsys.readouterr().out

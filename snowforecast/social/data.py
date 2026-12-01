@@ -39,6 +39,7 @@ class SocialConfig:
     show_avalanche_ratings: bool = False
     audio: str = ""
     background: str = ""
+    instagram_username: str = "deeplinethrottle"
     hashtags: list[str] = field(default_factory=list)
     footer: str = ""
 
@@ -57,6 +58,7 @@ def load_social_config(path: Path | str = SOCIAL_CONFIG) -> SocialConfig:
         show_avalanche_ratings=bool(r.get("show_avalanche_ratings", False)),
         audio=r.get("audio", ""),
         background=r.get("background", ""),
+        instagram_username=raw.get("instagram", {}).get("username", "deeplinethrottle"),
         hashtags=list(c.get("hashtags", [])),
         footer=c.get("footer", ""),
     )

@@ -61,6 +61,9 @@ class Instagram:
 
     # -- reads ---------------------------------------------------------------
 
+    def username(self) -> str:
+        return self._call("GET", self.user_id, fields="username").get("username", "")
+
     def recent_captions(self, limit: int = 15) -> list[str]:
         data = self._call("GET", f"{self.user_id}/media", fields="caption,timestamp", limit=limit)
         return [m.get("caption") or "" for m in data.get("data", [])]
