@@ -56,9 +56,27 @@ One-time setup:
 2. In GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 3. Open **Actions → Publish dashboard → Run workflow** (or wait for the next collection).
 
-The address is `https://deeplinethrottle.github.io/snowforecasting/`.
-To use your own domain (for example `snow.deeplinethrottle.com`), add it under
-**Settings → Pages → Custom domain** and create the CNAME record it shows.
+The address is **`https://snow.deeplinethrottle.com/`**. The old address
+`https://deeplinethrottle.github.io/snowforecasting/` redirects there automatically.
+
+### Custom domain (snow.deeplinethrottle.com)
+
+The main site `deeplinethrottle.com` stays on GoDaddy; only the `snow`
+subdomain points at GitHub Pages.
+
+1. **GoDaddy DNS** (godaddy.com → My Products → `deeplinethrottle.com` → **DNS** →
+   **Add New Record**): Type `CNAME`, Name `snow`, Value `deeplinethrottle.github.io`
+   (no `/snowforecasting`, no `https://`), TTL 1 hour. Save. Don't change any other record.
+2. **GitHub** (this repo → **Settings → Pages → Custom domain**): enter
+   `snow.deeplinethrottle.com`, **Save**, and wait for "DNS check successful".
+   Because the dashboard is published by GitHub Actions, this setting is the
+   only place the domain lives (a `CNAME` file in the repo would be ignored).
+3. When GitHub has issued the certificate (usually 15 minutes to an hour),
+   tick **Enforce HTTPS** on the same page.
+4. Optional but recommended: **your GitHub profile → Settings → Pages → Add a domain**,
+   enter `deeplinethrottle.com`, and add the `TXT` record it shows in GoDaddy. This
+   verifies the domain so nobody else can ever point a GitHub site at
+   `*.deeplinethrottle.com`.
 
 To add your logo, put a `logo.png` (transparent, roughly 3:1) in `site/`.
 
@@ -123,7 +141,7 @@ One-time setup (about 3 minutes):
    dashboard sends its counts to `https://deeplinethrottle.goatcounter.com`.
    (If that code is taken, pick another and change the `data-goatcounter` URL
    near the top of `site/index.html` to match.)
-3. For **Site domain** enter `deeplinethrottle.github.io` (or your custom domain).
+3. For **Site domain** enter `snow.deeplinethrottle.com`.
 4. Enter your email and a password, then confirm the email GoatCounter sends.
 
 Counting starts on the next visit. Sign in at
@@ -139,6 +157,10 @@ Counting starts on the next visit. Sign in at
 Visits from `localhost` are not counted. To skip your own visits, open
 `https://deeplinethrottle.goatcounter.com/ignore` once on each of your devices.
 
-## 7. Instagram Snow Reports
+## 7. Members area (free teaser + sign-in)
+
+See [MEMBERS.md](MEMBERS.md): Supabase account, keys, email sending, admin page and privacy notes.
+
+## 8. Instagram Snow Reports
 
 Reels, Stories and automatic posting: see [INSTAGRAM.md](INSTAGRAM.md).

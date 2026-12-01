@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy notice · DeepLineThrottle Snow Forecast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="members.css">
+<script src="config.js"></script>
+<script data-goatcounter="https://deeplinethrottle.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="pad"><div class="wrap">
+  <a class="home" href="./"><img src="logo.png" alt="DeepLineThrottle" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'wordmark',innerHTML:'DeepLine<b>Throttle</b>'}))"></a>
+  <nav><a href="./">Forecast</a><a href="account.html">Account</a></nav>
+</div></header>
+
+<main class="pad"><div class="wrap narrow prose">
+<h1>Privacy notice</h1>
+<p class="muted">Effective December 2026</p>
+
+<p>DeepLineThrottle runs this snow forecast site from Alberta, Canada. This notice explains what personal information we collect when you use the site or become a member, why we collect it, and the choices you have. We follow Canada's privacy law for businesses (PIPEDA) and Alberta's Personal Information Protection Act.</p>
+
+<h2>What we collect</h2>
+<ul>
+  <li><b>If you just read the forecast:</b> nothing that identifies you. We count visits with GoatCounter, which uses no cookies and does not store IP addresses. It records the page, the referring site, browser type, screen size and an approximate country or province.</li>
+  <li><b>If you sign in:</b> your email address, when you joined and last visited, your membership status and plan, and whether you agreed to receive emails from us (with the date).</li>
+  <li><b>In your browser:</b> a sign-in token kept in your browser's local storage so you stay signed in, and your last-used forecast filters. Signing out removes the sign-in token.</li>
+  <li><b>Technical logs:</b> our sign-in provider keeps short-lived security logs of sign-in requests, which include IP addresses.</li>
+</ul>
+
+<h2>Why we use it</h2>
+<ul>
+  <li>To sign you in and give members access to the detailed forecasts.</li>
+  <li>To manage memberships, including any paid plans in the future.</li>
+  <li>To send you snow alerts or news, <b>only if you tick the box</b> on your account page. Every email will include a way to unsubscribe, and you can untick the box at any time.</li>
+  <li>To understand, in aggregate, which areas and features riders use so we can improve the forecast.</li>
+</ul>
+<p>We do not sell or rent your information, and we do not use it for advertising.</p>
+
+<h2>Where it's stored and who processes it</h2>
+<ul>
+  <li><b>Supabase</b> stores member accounts in its Canada (Central) data centre. Supabase, Inc. is a US company, so your information may be accessible to it and, in limited cases, to US authorities under US law.</li>
+  <li><b>GitHub Pages</b> (GitHub, Inc., USA) serves the website and may log IP addresses for security.</li>
+  <li><b>GoatCounter</b> provides the cookie-free visit counts described above.</li>
+  <li>Sign-in emails are sent through an email delivery service on our behalf.</li>
+</ul>
+<p>These providers only process information to run the service for us.</p>
+
+<h2>How long we keep it</h2>
+<p>We keep your account until you delete it or ask us to. If an account has not been used for two years, we may delete it. Deleted accounts are removed from our database straight away; backups held by our providers roll off within their normal backup cycle.</p>
+
+<h2>Your choices and rights</h2>
+<ul>
+  <li><b>Delete your account</b> yourself at any time from your <a href="account.html">account page</a>.</li>
+  <li><b>Stop emails</b> by unticking the box on your account page or using the unsubscribe link.</li>
+  <li><b>See or correct</b> the information we hold about you, or ask a question or make a complaint, by contacting us below. We will answer within 30 days.</li>
+  <li>If you're not satisfied with our answer, you can contact the <a href="https://www.priv.gc.ca/">Office of the Privacy Commissioner of Canada</a> or the <a href="https://oipc.ab.ca/">Office of the Information and Privacy Commissioner of Alberta</a>.</li>
+</ul>
+
+<h2>Contact</h2>
+<p id="contact">DeepLineThrottle, through <a href="https://deeplinethrottle.com">deeplinethrottle.com</a>.</p>
+
+<h2>Safety note</h2>
+<p>The forecasts on this site, including the AI-written outlooks, are estimates from weather models. Always read the full avalanche forecast at <a href="https://avalanche.ca">avalanche.ca</a>, carry rescue gear and make your own decisions in the backcountry.</p>
+
+<h2>Changes</h2>
+<p>If we change this notice in a way that affects how we use your information, we'll update the date above and tell members by email or on the site before the change takes effect.</p>
+</div></main>
+
+<footer class="pad"><div class="wrap narrow"><a href="./">Back to the forecast</a></div></footer>
+<script>
+{ const e = (window.SNOW_CONFIG || {}).contactEmail;
+  if(e){ const p = document.getElementById('contact'); p.textContent = 'DeepLineThrottle, privacy contact: ';
+    const a = document.createElement('a'); a.href = 'mailto:' + e; a.textContent = e; p.appendChild(a); } }
+</script>
+</body>
+</html>
