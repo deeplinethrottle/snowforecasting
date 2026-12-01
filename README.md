@@ -33,6 +33,14 @@ not at the town.
 - Every forecast is kept by the date it was issued, so later we can score which
   model is most accurate for each area and weight it accordingly.
 
+## AI outlooks
+
+`snowforecast/ai_outlook.py` runs after the collector. For each area it builds a
+brief (each model's snowfall for 10 days, spread between models, freezing level
+vs riding elevation, wind, observed snow, avalanche danger, monthly outlook) and
+asks Claude for a structured, plain-language outlook. Output goes to
+`data/exports/ai/`. Setup and cost: [docs/SETUP.md](docs/SETUP.md#4-ai-outlooks-claude-api-key).
+
 ## Run it
 
 ```bash
