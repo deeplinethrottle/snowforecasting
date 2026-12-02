@@ -42,6 +42,7 @@ class SocialConfig:
     instagram_username: str = "deeplinethrottle"
     hashtags: list[str] = field(default_factory=list)
     footer: str = ""
+    safety: str = ""
 
 
 def load_social_config(path: Path | str = SOCIAL_CONFIG) -> SocialConfig:
@@ -61,6 +62,7 @@ def load_social_config(path: Path | str = SOCIAL_CONFIG) -> SocialConfig:
         instagram_username=raw.get("instagram", {}).get("username", "deeplinethrottle"),
         hashtags=list(c.get("hashtags", [])),
         footer=c.get("footer", ""),
+        safety=c.get("safety", ""),
     )
     # Environment override, so a workflow variable can flip it without a commit.
     env = os.environ.get("SOCIAL_SHOW_AVALANCHE", "").strip().lower()
@@ -80,6 +82,7 @@ class Day:
     temp_max_c: float | None
     temp_min_c: float | None
     gust_kmh: float | None
+    freezing_m: float | None = None     # blended daily low of the freezing level
     avalanche: tuple[str | None, str | None, str | None] = (None, None, None)
 
 
@@ -102,6 +105,7 @@ class AreaReport:
     window_low_cm: float | None
     window_high_cm: float | None
     agreement: str | None               # high | medium | low (AI or blend)
+    confidence: str | None              # overall: the AI's rating, else model agreement
     headline: str                       # safe for the media
     social_line: str                    # the AI's social line, safe for the media (no emoji)
     caption_line: str                   # the same line with its emoji, for the caption
@@ -177,6 +181,7 @@ def build_area(exports: Path, area_id: str, cfg: SocialConfig) -> AreaReport | N
         days.append(Day(
             date=d, snow_cm=r.get("snow_cm"), low_cm=r.get("snow_low_cm"), high_cm=r.get("snow_high_cm"),
             temp_max_c=r.get("temp_max_c"), temp_min_c=r.get("temp_min_c"), gust_kmh=r.get("gust_max_kmh"),
+            freezing_m=r.get("freezing_level_m"),
             avalanche=(r.get("avy_alpine"), r.get("avy_treeline"), r.get("avy_below_treeline")),
         ))
     win = _window(doc.get("daily", []), today, cfg.window_days)
@@ -192,6 +197,7 @@ def build_area(exports: Path, area_id: str, cfg: SocialConfig) -> AreaReport | N
     social = clean_text(ai.get("social_caption"), allow)
     caption_line = clean_text(ai.get("social_caption"), allow, keep_emoji=True)
     agreement = (ai.get("model_agreement") or {}).get("level") or agreement
+    confidence = ai.get("confidence") if ai.get("confidence") in ("high", "medium", "low") else agreement
     best = None
     for b in ai.get("best_days") or []:
         try:
@@ -211,7 +217,7 @@ def build_area(exports: Path, area_id: str, cfg: SocialConfig) -> AreaReport | N
     return AreaReport(
         id=area_id, name=doc["name"], spot_names=doc.get("spot", ""), province=doc.get("province", ""),
         today=today, days=days, window_cm=window_cm, window_low_cm=low, window_high_cm=high,
-        agreement=agreement, headline=headline, social_line=social, caption_line=caption_line, best_day=best, spots=spots,
+        agreement=agreement, confidence=confidence, headline=headline, social_line=social, caption_line=caption_line, best_day=best, spots=spots,
     )
 
 

@@ -1,9 +1,10 @@
 """The Instagram caption that goes with every Reel: a full written snow report.
 
 Instagram allows 2,200 characters and 30 hashtags. The caption gives every
-area its total, the models' range, the AI's call, the best day, temperatures
-and per-spot totals. When that is too long it drops detail in steps (temps,
-then spots, then best day, then trims the calls) so it always fits.
+area its total, the models' range, the AI's call, the best day, temperatures,
+freezing level (m and ft) and per-spot totals. When that is too long it drops
+detail in steps (temps, then freezing level, then spots, then best day, then
+trims the calls) so it always fits.
 """
 
 from __future__ import annotations
@@ -17,13 +18,15 @@ MAX_HASHTAGS = 30
 
 # Detail levels, most to least. Each later level drops one more item.
 LEVELS = [
-    dict(temps=True, spots=True, best=True, call=999),
-    dict(temps=False, spots=True, best=True, call=999),
-    dict(temps=False, spots=False, best=True, call=999),
-    dict(temps=False, spots=False, best=False, call=999),
-    dict(temps=False, spots=False, best=False, call=70),
-    dict(temps=False, spots=False, best=False, call=0),
+    dict(temps=True, freezing=True, spots=True, best=True, call=999),
+    dict(temps=False, freezing=True, spots=True, best=True, call=999),
+    dict(temps=False, freezing=False, spots=True, best=True, call=999),
+    dict(temps=False, freezing=False, spots=False, best=True, call=999),
+    dict(temps=False, freezing=False, spots=False, best=False, call=999),
+    dict(temps=False, freezing=False, spots=False, best=False, call=70),
+    dict(temps=False, freezing=False, spots=False, best=False, call=0),
 ]
+M_TO_FT = 3.28084
 
 
 def caption_marker(report: Report) -> str:
@@ -47,6 +50,19 @@ def _temps(a: AreaReport, n: int) -> str:
     return f"{round(min(lo))} to {round(max(hi))}°C"
 
 
+def _freezing(a: AreaReport, n: int) -> str:
+    """Freezing level over the window: 'Freezing level 1,150 m (3,800 ft)' or a low–high range."""
+    vals = [d.freezing_m for d in a.days[:n] if d.freezing_m is not None]
+    if not vals:
+        return ""
+    lo, hi = round(min(vals) / 50) * 50, round(max(vals) / 50) * 50
+    flo, fhi = round(lo * M_TO_FT / 100) * 100, round(hi * M_TO_FT / 100) * 100
+    if hi - lo < 100:
+        mid = round((min(vals) + max(vals)) / 2 / 50) * 50
+        return f"Freezing level {mid:,} m ({round(mid * M_TO_FT / 100) * 100:,} ft)"
+    return f"Freezing level {lo:,}–{hi:,} m ({flo:,}–{fhi:,} ft)"
+
+
 def _area_block(a: AreaReport, rank: int, report: Report, lvl: dict) -> list[str]:
     rng = ""
     if a.window_low_cm is not None and a.window_high_cm is not None and a.window_high_cm > a.window_low_cm:
@@ -64,6 +80,10 @@ def _area_block(a: AreaReport, rank: int, report: Report, lvl: dict) -> list[str
             facts.append(t)
     if facts:
         out.append(" · ".join(facts))
+    if lvl["freezing"]:
+        fz = _freezing(a, report.cfg.window_days)
+        if fz:
+            out.append(fz)
     if lvl["spots"] and a.spots:
         out.append("Spots: " + " · ".join(f"{s.name} {fmt_cm(s.window_cm)}" for s in
                                            sorted(a.spots, key=lambda s: -(s.window_cm or 0))))
@@ -74,6 +94,8 @@ def _compose(report: Report, lvl: dict, with_social: bool) -> str:
     cfg = report.cfg
     n = cfg.window_days
     lines = [f"❄️ {caption_marker(report)}"]
+    if cfg.safety:
+        lines += [f"⚠️ {cfg.safety}", ""]
     lines.append(f"Snow in the next {n} days at riding elevation, best to worst:" if n > 1
                  else "Snow today at riding elevation, best to worst:")
     top = report.ranked[0]
