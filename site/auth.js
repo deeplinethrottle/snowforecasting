@@ -55,21 +55,38 @@ window.DLT = (() => {
   }
   async function signOut(){ await sb.auth.signOut(); cached = null; }
 
-  // "Sign in" / "Members" / "Account" link for the dashboard header, placed after #upd.
+  // Header actions, placed after #upd: a "Sign up free" prompt (signed-out
+  // visitors only), a Feedback button (see feedback.js) and the account link.
   async function headerLink(){
     if(!sb) return;
     const s = await state();
-    const a = document.createElement('a');
-    a.className = 'dlt-acct';
-    a.href = 'account.html';
-    a.textContent = !s.user ? 'Sign in' : s.admin ? 'Account · Admin' : s.member ? 'Account' : 'Account (pending)';
+    const bar = document.createElement('div');
+    bar.className = 'dlt-bar';
+    bar.innerHTML = (!s.user ? `<a class="dlt-join" href="account.html" data-goatcounter-click="join-prompt">
+        <span class="dlt-free">Free</span><span class="dlt-jt"><b>Sign up</b> for the long-range forecast<span class="dlt-more">: next week, this month &amp; beyond</span></span><span class="dlt-arr" aria-hidden="true">→</span></a>` : '')
+      + `<button type="button" class="dlt-acct dlt-fb" data-feedback>Feedback</button>`
+      + `<a class="dlt-acct" href="account.html">${!s.user ? 'Sign in' : s.admin ? 'Account · Admin' : s.member ? 'Account' : 'Account (pending)'}</a>`;
     const css = document.createElement('style');
-    css.textContent = `.dlt-acct{font:600 14px/1 Inter,system-ui,sans-serif;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35);
-      padding:8px 12px;border-radius:999px;white-space:nowrap}.dlt-acct:hover{border-color:#fff}
-      .dlt-acct:focus-visible{outline:2px solid #fff;outline-offset:2px}`;
+    css.textContent = `.dlt-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+      .dlt-acct{font:600 14px/1 Inter,system-ui,sans-serif;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35);background:transparent;
+      padding:8px 12px;border-radius:999px;white-space:nowrap;cursor:pointer}.dlt-acct:hover{border-color:#fff}
+      .dlt-acct:focus-visible,.dlt-join:focus-visible{outline:2px solid #fff;outline-offset:2px}
+      .dlt-join{display:inline-flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font:500 14px/1.2 Inter,system-ui,sans-serif;
+        background:linear-gradient(90deg,rgba(254,105,42,.28),rgba(254,105,42,.12));border:1px solid #fe692a;border-radius:999px;padding:5px 14px 5px 5px;
+        box-shadow:0 0 18px rgba(254,105,42,.45)}
+      .dlt-join:hover{background:rgba(254,105,42,.4)}
+      .dlt-join b{font-weight:700}
+      .dlt-free{font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;background:#fe692a;color:#fff;border-radius:999px;padding:6px 10px 5px;
+        animation:dlt-pulse 2.4s ease-in-out infinite}
+      .dlt-arr{font-weight:700;color:#fe692a;transition:transform .2s}.dlt-join:hover .dlt-arr{transform:translateX(3px)}
+      @keyframes dlt-pulse{0%,100%{box-shadow:0 0 0 0 rgba(254,105,42,.7)}50%{box-shadow:0 0 0 6px rgba(254,105,42,0)}}
+      @media(prefers-reduced-motion:reduce){.dlt-free{animation:none}}
+      @media(max-width:1000px){.dlt-more{display:none}}
+      @media(max-width:600px){.dlt-bar{width:100%;justify-content:flex-start}.dlt-join{width:100%;justify-content:flex-start}.dlt-arr{margin-left:auto}}`;
     document.head.appendChild(css);
     const upd = document.getElementById('upd');
-    if(upd) upd.insertAdjacentElement('afterend', a); else document.querySelector('header .wrap, header')?.appendChild(a);
+    if(upd) upd.insertAdjacentElement('afterend', bar); else document.querySelector('header .wrap, header')?.appendChild(bar);
+    window.DLTFeedback?.wire();
   }
 
   return {enabled, client: sb, config: C, state, memberJSON, sendLink, verifyCode, signOut, headerLink};

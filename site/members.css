@@ -51,3 +51,5 @@ footer{border-top:1px solid var(--rule);padding-block:18px;font-size:13px;color:
 footer a{color:inherit}
 .prose h2{margin-top:30px}.prose li{margin-bottom:6px}
 @media(max-width:600px){header img{height:36px}table{font-size:13px}th,td{padding:7px 5px}}
+.card.fb{padding:14px 16px;margin-top:10px}.card.fb.done{opacity:.6}
+code{font:13px ui-monospace,monospace;background:var(--bg2);padding:2px 5px;border-radius:3px}
