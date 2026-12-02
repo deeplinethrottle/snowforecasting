@@ -7,13 +7,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="members.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
+<script src="auth.js"></script>
+<script src="feedback.js" defer></script>
 <script data-goatcounter="https://deeplinethrottle.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <header class="pad"><div class="wrap">
   <a class="home" href="./"><img src="logo.png" alt="DeepLineThrottle" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'wordmark',innerHTML:'DeepLine<b>Throttle</b>'}))"></a>
-  <nav><a href="./">Forecast</a><a href="account.html">Account</a></nav>
+  <nav><a href="./">Forecast</a><a href="#" data-feedback>Feedback</a><a href="account.html">Account</a></nav>
 </div></header>
 
 <main class="pad"><div class="wrap narrow prose">
@@ -25,6 +28,7 @@
 <h2>What we collect</h2>
 <ul>
   <li><b>If you just read the forecast:</b> nothing that identifies you. We count visits with GoatCounter, which uses no cookies and does not store IP addresses. It records the page, the referring site, browser type, screen size and an approximate country or province.</li>
+  <li><b>If you send feedback:</b> your message, the type you picked, the page you were on and when you sent it. If you add an email address, or you are signed in, we keep that email so we can reply. We do not store your IP address with it.</li>
   <li><b>If you sign in:</b> your email address, when you joined and last visited, your membership status and plan, and whether you agreed to receive emails from us (with the date).</li>
   <li><b>In your browser:</b> a sign-in token kept in your browser's local storage so you stay signed in, and your last-used forecast filters. Signing out removes the sign-in token.</li>
   <li><b>Technical logs:</b> our sign-in provider keeps short-lived security logs of sign-in requests, which include IP addresses.</li>
@@ -35,6 +39,7 @@
   <li>To sign you in and give members access to the detailed forecasts.</li>
   <li>To manage memberships, including any paid plans in the future.</li>
   <li>To send you snow alerts or news, <b>only if you tick the box</b> on your account page. Every email will include a way to unsubscribe, and you can untick the box at any time.</li>
+  <li>To read and reply to your feedback and fix what you tell us about. Feedback is emailed to the site admins when it arrives.</li>
   <li>To understand, in aggregate, which areas and features riders use so we can improve the forecast.</li>
 </ul>
 <p>We do not sell or rent your information, and we do not use it for advertising.</p>
@@ -44,11 +49,12 @@
   <li><b>Supabase</b> stores member accounts in its Canada (Central) data centre. Supabase, Inc. is a US company, so your information may be accessible to it and, in limited cases, to US authorities under US law.</li>
   <li><b>GitHub Pages</b> (GitHub, Inc., USA) serves the website and may log IP addresses for security.</li>
   <li><b>GoatCounter</b> provides the cookie-free visit counts described above.</li>
-  <li>Sign-in emails are sent through an email delivery service on our behalf.</li>
+  <li>Sign-in emails and admin alerts (new sign-ups and feedback) are sent through an email delivery service on our behalf.</li>
 </ul>
 <p>These providers only process information to run the service for us.</p>
 
 <h2>How long we keep it</h2>
+<p>We keep feedback for up to two years, then delete it; ask us and we'll delete yours sooner. Deleting your account also deletes feedback you sent while signed in.</p>
 <p>We keep your account until you delete it or ask us to. If an account has not been used for two years, we may delete it. Deleted accounts are removed from our database straight away; backups held by our providers roll off within their normal backup cycle.</p>
 
 <h2>Your choices and rights</h2>

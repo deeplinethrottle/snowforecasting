@@ -15,7 +15,7 @@
 <body>
 <header class="pad"><div class="wrap">
   <a class="home" href="./"><img src="logo.png" alt="DeepLineThrottle" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'wordmark',innerHTML:'DeepLine<b>Throttle</b>'}))"></a>
-  <nav><a href="./">Forecast</a><a href="account.html">Account</a></nav>
+  <nav><a href="./">Forecast</a><a href="#feedback">Feedback</a><a href="account.html">Account</a></nav>
 </div></header>
 
 <main class="pad"><div class="wrap" id="app"><p class="muted">Loading…</p></div></main>
@@ -28,8 +28,10 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const day = s => s ? new Date(s).toLocaleDateString('en-CA', {timeZone:'America/Edmonton', month:'short', day:'numeric', year:'numeric'}) : '–';
 const ORDER = {pending:0, member:1, admin:2, blocked:3};
-const ui = {filter:'all', q:''};
-let ME = null, ROWS = [], AUTO = false;
+const ui = {filter:'all', q:'', fb:'new'};
+let ME = null, ROWS = [], AUTO = false, FB = null;
+const KIND = {idea:'Idea', problem:'Problem', forecast:'Forecast was off', other:'Other'};
+const when = s => new Date(s).toLocaleString('en-CA', {timeZone:'America/Edmonton', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
 
 async function load(){
   const s = await DLT.state(true);
@@ -37,12 +39,15 @@ async function load(){
   if(!s.user){ location.href = 'account.html'; return; }
   if(!s.admin){ $('app').innerHTML = '<h1>Admins only</h1><p>Your account isn\'t an admin. <a href="./">Back to the forecast</a>.</p>'; return; }
   ME = s.user.id;
-  const [{data, error}, {data: st}] = await Promise.all([
+  const [{data, error}, {data: st}, fb] = await Promise.all([
     DLT.client.from('profiles').select('*').order('created_at', {ascending:false}),
-    DLT.client.from('app_settings').select('value').eq('key', 'auto_approve').maybeSingle()]);
+    DLT.client.from('app_settings').select('value').eq('key', 'auto_approve').maybeSingle(),
+    DLT.client.from('feedback').select('*').order('created_at', {ascending:false}).limit(500)]);
   if(error){ $('app').innerHTML = `<h1>Members admin</h1><p class="msg err">${esc(error.message)}</p>`; return; }
   ROWS = data; AUTO = st?.value === true;
+  FB = fb.error ? null : fb.data;   // null: supabase/feedback.sql hasn't been run yet
   render();
+  if(location.hash === '#feedback') $('feedback')?.scrollIntoView();
 }
 
 function render(){
@@ -87,7 +92,8 @@ function render(){
           ${r.id!==ME ? btn(r.id,'delete','Delete','danger') : ''}
         </div></td></tr>`).join('') || '<tr><td colspan="7" class="muted">Nobody here yet.</td></tr>'}</tbody>
     </table></div>
-    <p class="muted" style="font-size:13px;margin-top:14px">Block keeps the account but shuts the members area; they can't get back in by signing up again. Delete removes the person and their email entirely (they could sign up again later and would start as pending).</p>`;
+    <p class="muted" style="font-size:13px;margin-top:14px">Block keeps the account but shuts the members area; they can't get back in by signing up again. Delete removes the person and their email entirely (they could sign up again later and would start as pending).</p>
+    ${feedbackHTML()}`;
 
   $('app').querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { ui.filter = b.dataset.filter; render(); });
   $('q').oninput = e => { ui.q = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; render(); $('q').focus(); $('q').setSelectionRange(pos,pos); };
@@ -113,6 +119,40 @@ function render(){
     if(error){ say(error.message, false); b.disabled = false; return; }
     await load();
     say({delete:`Deleted ${who}.`, blocked:`Blocked ${who}.`, member:`${who} is now a member.`, admin:`${who} is now an admin.`}[act], true);
+  });
+  wireFeedback();
+}
+function feedbackHTML(){
+  if(!FB) return `<h2 id="feedback">Feedback</h2><p class="muted">The feedback form isn't set up yet. In Supabase → SQL Editor, run <code>supabase/feedback.sql</code> from the repository (see docs/MEMBERS.md).</p>`;
+  const n = FB.filter(x => x.status === 'new').length;
+  const list = FB.filter(x => ui.fb === 'all' || x.status === ui.fb);
+  return `<h2 id="feedback">Feedback <span class="muted" style="font:500 15px Inter,sans-serif;text-transform:none">${n} new · ${FB.length} total</span></h2>
+    <div class="row">${[['new','New'],['done','Done'],['all','All']].map(([f,l]) => `<button class="btn sm ${ui.fb===f?'':'ghost'}" data-fbf="${f}">${l}</button>`).join('')}</div>
+    <div class="msg" id="fm" role="status"></div>
+    ${list.map(f => `<div class="card fb ${f.status === 'done' ? 'done' : ''}">
+      <div class="row" style="margin:0 0 8px;justify-content:space-between">
+        <span><span class="badge ${f.kind === 'problem' ? 'blocked' : f.kind === 'forecast' ? 'pending' : f.kind === 'idea' ? 'member' : ''}">${esc(KIND[f.kind] || f.kind)}</span>
+          <span class="muted" style="font-size:13px;margin-left:6px">${esc(when(f.created_at))}${f.page ? ' · ' + esc(f.page) : ''}</span></span>
+        <span class="row" style="margin:0;gap:6px">
+          ${f.status === 'new' ? `<button class="btn sm" data-fid="${f.id}" data-fact="done">Mark done</button>` : `<button class="btn sm ghost" data-fid="${f.id}" data-fact="new">Mark new</button>`}
+          <button class="btn sm danger" data-fid="${f.id}" data-fact="delete">Delete</button></span>
+      </div>
+      <p style="white-space:pre-wrap;margin:0 0 8px">${esc(f.message)}</p>
+      <p class="muted" style="font-size:13px;margin:0">${f.contact ? `From <a href="mailto:${esc(f.contact)}?subject=${encodeURIComponent('Your snow forecast feedback')}">${esc(f.contact)}</a>` : 'No email given'}${f.user_id ? ' · signed in' : ''}</p>
+    </div>`).join('') || `<p class="muted">${ui.fb === 'new' ? 'No new feedback. 🎉' : 'Nothing here yet.'}</p>`}`;
+}
+function wireFeedback(){
+  $('app').querySelectorAll('[data-fbf]').forEach(b => b.onclick = () => { ui.fb = b.dataset.fbf; render(); $('feedback').scrollIntoView(); });
+  $('app').querySelectorAll('[data-fact]').forEach(b => b.onclick = async () => {
+    const id = +b.dataset.fid, act = b.dataset.fact;
+    if(act === 'delete' && !b.dataset.sure){ b.dataset.sure = '1'; b.textContent = 'Tap again'; return; }
+    b.disabled = true;
+    const {error} = act === 'delete'
+      ? await DLT.client.rpc('admin_delete_feedback', {target: id})
+      : await DLT.client.rpc('admin_set_feedback_status', {target: id, new_status: act});
+    if(error){ const m = $('fm'); m.className = 'msg err'; m.textContent = error.message; b.disabled = false; return; }
+    if(act === 'delete') FB = FB.filter(x => x.id !== id); else FB.find(x => x.id === id).status = act;
+    const y = scrollY; render(); scrollTo(0, y);
   });
 }
 function say(t, ok){ const m = $('m'); if(!m) return; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t; }

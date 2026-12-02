@@ -130,6 +130,28 @@ To test it, sign up with another email address. If an email doesn't arrive,
 check **Emails** in Resend. To stop the alerts, run
 `drop trigger on_profile_created_notify on public.profiles;`.
 
+### Feedback form
+
+The **Feedback** button (top of the dashboard, and in the footer and page
+menus) opens a short form. Anyone can send feedback, signed in or not. Each
+message is saved in Supabase, emailed to every admin (Reply goes straight to
+the rider when they left an email), and listed under **Feedback** on the
+admin page, where you can mark it done or delete it.
+
+One-time setup in Supabase:
+
+1. Open **SQL Editor** → **New query**.
+2. Paste all of [`supabase/feedback.sql`](../supabase/feedback.sql) and click **Run**. It's safe to run again.
+
+That's it. The email alert uses the same Resend key and `pg_net` as the
+sign-up alert above; without them, feedback is still saved, just not emailed.
+
+Spam protection is built into the database: a hidden field bots fill in, a
+minimum of 3 seconds on the form, a 2000-character and 3-link limit, at most
+3 messages an hour per person and 30 an hour overall. No IP addresses are
+stored. To stop the emails but keep the form, run
+`drop trigger on_feedback_notify on public.feedback;`.
+
 ---
 
 ## Privacy (Canada)
