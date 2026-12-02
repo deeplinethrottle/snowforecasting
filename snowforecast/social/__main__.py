@@ -1,8 +1,9 @@
 """DeepLineThrottle Snow Report for Instagram.
 
     python -m snowforecast.social render [--exports data/exports] [--out out/social]
-        Writes reel.mp4, story.png, cover.jpg, caption.txt, latest.json and a
-        preview page index.html. Needs no Instagram account.
+        Writes story.png, latest.json and a preview page index.html; with
+        [instagram] post = "reel" or "both" (or --reel) also reel.mp4, cover.jpg
+        and caption.txt. Needs no Instagram account.
 
     python -m snowforecast.social post --site https://snow.deeplinethrottle.com
         Publishes the Story (and/or Reel, see [instagram] post in
@@ -44,12 +45,15 @@ a,button{display:inline-block;margin:10px 8px 0 0;padding:9px 14px;border-radius
 h2{font-size:17px;margin:0 0 8px}
 </style></head><body><main>
 <h1>DeepLineThrottle Snow Report · {date}</h1>
-<p>Rendered {rendered_local} from forecast data of {data}. The daily post is the <b>Story</b>: download it and post it as a Story (add a link sticker to snow.deeplinethrottle.com), or let the Instagram workflow post it at 7 AM. The Reel and caption are for the occasional big-storm post.</p>
+<p>Rendered {rendered_local} from forecast data of {data}. Post it as an Instagram Story (add a link sticker to snow.deeplinethrottle.com when posting by hand), or let the Instagram workflow post it at 7 AM.</p>
 <div class="grid">
-<section><h2>Story (daily post)</h2><img src="story.png?v={v}" alt="Story image"><a href="story.png?v={v}" download>Download Story</a></section>
-<section><h2>Reel (special posts)</h2><video src="reel.mp4?v={v}" controls playsinline poster="cover.jpg?v={v}"></video><a href="reel.mp4?v={v}" download>Download Reel</a></section>
+<section><h2>Today's Story</h2><img src="story.png?v={v}" alt="Story image"><a href="story.png?v={v}" download>Download Story</a></section>
+{reel}</div></main></body></html>
+"""
+
+# Only when [instagram] post is "reel" or "both": the Reel and its caption.
+REEL_SECTIONS = """<section><h2>Reel</h2><video src="reel.mp4?v={v}" controls playsinline poster="cover.jpg?v={v}"></video><a href="reel.mp4?v={v}" download>Download Reel</a></section>
 <section><h2>Caption</h2><textarea id="c" readonly>{caption}</textarea><button onclick="navigator.clipboard.writeText(document.getElementById('c').value).then(()=>this.textContent='Copied')">Copy caption</button></section>
-</div></main></body></html>
 """
 
 
@@ -61,10 +65,14 @@ def cmd_render(args) -> int:
     out.mkdir(parents=True, exist_ok=True)
 
     caption = build_caption(report)
-    (out / "caption.txt").write_text(caption)
     render_story(report, out / "story.png")
-    reel_still(report, 1).save(out / "cover.jpg", quality=90)
-    if not args.no_video:
+    # Stories only by default: the Reel is made only when [instagram] post asks for it.
+    make_reel = (args.reel or cfg.instagram_post in ("reel", "both")) and not args.no_video
+    for stale in ("reel.mp4", "cover.jpg", "caption.txt"):
+        (out / stale).unlink(missing_ok=True)
+    if make_reel:
+        (out / "caption.txt").write_text(caption)
+        reel_still(report, 1).save(out / "cover.jpg", quality=90)
         audio = ROOT / cfg.audio if cfg.audio else None
         render_reel(report, out / "reel.mp4", audio=audio)
     rendered = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
@@ -77,14 +85,14 @@ def cmd_render(args) -> int:
         "data_generated_at": report.generated_at,
         "has_ai": report.has_ai,
         "avalanche_ratings": cfg.show_avalanche_ratings,
-        "reel": None if args.no_video else "reel.mp4",
+        "reel": "reel.mp4" if make_reel else None,
         "story": "story.png",
-        "cover": "cover.jpg",
+        "cover": "cover.jpg" if make_reel else None,
         "caption": caption,
         "areas": [{"id": a.id, "name": a.name, "window_cm": a.window_cm} for a in report.ranked],
     }
     (out / "latest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False))
-    (out / "index.html").write_text(PAGE.replace("{date}", html.escape(report.date_label))
+    (out / "index.html").write_text(PAGE.replace("{reel}", REEL_SECTIONS if make_reel else "").replace("{date}", html.escape(report.date_label))
                                     .replace("{rendered_local}", html.escape(rendered_local))
                                     .replace("{v}", rendered.replace(":", "").replace("-", ""))
                                     .replace("{data}", html.escape(str(report.generated_at)[:16]))
@@ -111,7 +119,7 @@ def cmd_post(args) -> int:
     post_reel, post_story = what in ("reel", "both"), what in ("story", "both")
     print(f"Posting: {what}")
     if post_reel and not m.get("reel"):
-        print("::error::the site has no Reel video")
+        print("::error::the site has no Reel video (set post = \"reel\" or \"both\" under [instagram] in config/social.toml)")
         return 1
 
     ig = Instagram.from_env()
@@ -154,6 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--out", default=str(ROOT / "out" / "social"))
     r.add_argument("--date", help="report date YYYY-MM-DD (default: today in the report time zone)")
     r.add_argument("--no-video", action="store_true", help="skip the Reel (faster)")
+    r.add_argument("--reel", action="store_true", help="also make the Reel even when posting Stories only")
     r.set_defaults(func=cmd_render)
     q = sub.add_parser("post", help="publish the site's current Reel and Story to Instagram")
     q.add_argument("--site", required=True, help="dashboard base URL")

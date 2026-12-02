@@ -144,3 +144,13 @@ def test_post_refuses_wrong_account(monkeypatch, capsys):
     assert cli.main(["post", "--site", "https://example.org"]) == 0
     assert [p[0] for p in posted] == ["story"]
     assert posted[0][1].startswith("https://example.org/social/story.png")
+
+
+def test_render_is_story_only_by_default(exports, tmp_path):
+    from snowforecast.social.__main__ import main
+    out = tmp_path / "social"
+    assert main(["render", "--exports", str(exports), "--out", str(out)]) == 0
+    assert sorted(p.name for p in out.iterdir()) == ["index.html", "latest.json", "story.png"]
+    page = (out / "index.html").read_text()
+    assert "story.png?v=" in page and "reel.mp4" not in page and "Caption" not in page
+    assert json.loads((out / "latest.json").read_text())["reel"] is None
