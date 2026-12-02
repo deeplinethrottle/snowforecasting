@@ -112,6 +112,24 @@ On the admin page you can approve people waiting for access, block or delete
 them, make someone else an admin, keep a private note per person, and turn on
 automatic approval if you stop wanting to approve each sign-up.
 
+
+### Email me when someone signs up (optional)
+
+Every admin gets an email from no-reply@deeplinethrottle.com when someone
+creates an account, with a link to the admin page. One-time setup in Supabase:
+
+1. **Database → Extensions**: search for `pg_net` and turn it on.
+2. **Resend → API Keys → Create API key** (Sending access) and copy it.
+3. **SQL Editor**, run (with your key):
+   ```sql
+   select vault.create_secret('re_YOUR_KEY', 'resend_api_key');
+   ```
+4. **SQL Editor**: paste all of [`supabase/signup_alert.sql`](../supabase/signup_alert.sql) and Run.
+
+To test it, sign up with another email address. If an email doesn't arrive,
+check **Emails** in Resend. To stop the alerts, run
+`drop trigger on_profile_created_notify on public.profiles;`.
+
 ---
 
 ## Privacy (Canada)
