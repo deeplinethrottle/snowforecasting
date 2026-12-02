@@ -132,7 +132,15 @@ def test_post_refuses_wrong_account(monkeypatch, capsys):
     monkeypatch.setenv("IG_ACCESS_TOKEN", "t")
     monkeypatch.setattr(instagram.Instagram, "username", lambda self: "turbo_todd")
     posted = []
-    monkeypatch.setattr(instagram.Instagram, "post_reel", lambda self, *a: posted.append(a))
+    monkeypatch.setattr(instagram.Instagram, "post_reel", lambda self, *a: posted.append(("reel",) + a))
+    monkeypatch.setattr(instagram.Instagram, "post_story", lambda self, *a: posted.append(("story",) + a))
     assert cli.main(["post", "--site", "https://example.org"]) == 1
     assert not posted
     assert "not @deeplinethrottle" in capsys.readouterr().out
+
+    # Right account: the default is Stories only, so no Reel goes to the grid.
+    monkeypatch.setattr(instagram.Instagram, "username", lambda self: "deeplinethrottle")
+    monkeypatch.setattr(instagram.Instagram, "already_posted", lambda self, m: False)
+    assert cli.main(["post", "--site", "https://example.org"]) == 0
+    assert [p[0] for p in posted] == ["story"]
+    assert posted[0][1].startswith("https://example.org/social/story.png")

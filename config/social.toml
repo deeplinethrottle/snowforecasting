@@ -34,6 +34,9 @@ background = "assets/backgrounds/sled-night.jpg"
 # The account the workflow posts to. It refuses to post if the token belongs
 # to any other account (e.g. the personal @turbo_todd login).
 username = "deeplinethrottle"
+# What the daily auto-post publishes: "story" (default: keeps the grid clean),
+# "reel" or "both". The Reel is still made every day for posting by hand.
+post = "story"
 
 [caption]
 # Instagram allows at most 5 hashtags per post (the code keeps only the

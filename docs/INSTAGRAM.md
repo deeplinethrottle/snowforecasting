@@ -1,4 +1,4 @@
-# Snow Report Reels and Stories
+# Snow Report Stories (and Reels)
 
 Every time the dashboard republishes (every 3 hours), the site also renders a
 fresh **DeepLineThrottle Snow Report**:
@@ -6,7 +6,7 @@ fresh **DeepLineThrottle Snow Report**:
 | File | What it is |
 | --- | --- |
 | `reel.mp4` | ~35 s vertical Reel (1080×1920, 30 fps, H.264): intro, "Where's it snowing?" leaderboard, one slide per riding area, outro with "link in bio" and the avalanche.ca reminder |
-| `story.png` | One Story image: every area ranked, plus the area with the most snow |
+| `story.png` | The daily Story: every area ranked with its confidence, one line on the area with the most snow, and **snow.deeplinethrottle.com** printed large ("free public view · sign up for more · link in bio") |
 | `cover.jpg` | Cover frame for the Reel |
 | `caption.txt` | The written snow report used as the caption on every post (copy-paste or auto-post): each area ranked with its total, models' range, the AI's call, best day, temperatures and per-spot totals, plus hashtags. Kept under Instagram's 2,200-character limit by dropping detail when needed |
 
@@ -15,22 +15,33 @@ a preview page with download buttons and a "Copy caption" button.
 
 There are two ways to get them onto Instagram.
 
+**Stories only by default.** Daily Reels would crowd the @deeplinethrottle
+grid, so the auto-post publishes just the Story and sends people to the site.
+The Reel and caption are still made every day for special posts by hand. To
+change it, set `post` under `[instagram]` in `config/social.toml` to `"story"`,
+`"reel"` or `"both"`.
+
+Set the Instagram **bio link** to <https://snow.deeplinethrottle.com/>: the Story
+says "link in bio", and Stories posted through the API can't carry a link
+sticker.
+
 ## Option A: post by hand (no setup)
 
 1. On your phone, open <https://snow.deeplinethrottle.com/social/>.
-2. Tap **Download Reel** and **Download Story** (they land in Photos/Gallery).
-3. Tap **Copy caption**.
-4. In Instagram, post the Reel, paste the caption, and add a song from
-   Instagram's music library if you like. Post the Story; add a link sticker
-   pointing at the dashboard.
+2. Tap **Download Story** (it lands in Photos/Gallery).
+3. In Instagram, post it as a Story. When posting by hand you can also add a
+   **link sticker** to <https://snow.deeplinethrottle.com/>.
+4. Occasionally, for a big storm: tap **Download Reel** and **Copy caption**,
+   and post the Reel with the caption (add a song from Instagram's library if
+   you like).
 
 ## Option B: automatic posting (one-time setup, ~20 minutes)
 
 The workflow **Post Snow Report to Instagram** (`.github/workflows/social.yml`)
-posts the Reel and Story at **7:00 AM Alberta time** every day, using the
-official Instagram API. It never posts twice for the same day (it checks the
-account's recent posts first) and skips if the site has not published today's
-report yet.
+posts the Story at **7:00 AM Alberta time** every day, using the official
+Instagram API. It never posts twice on the same day (a successful post leaves a
+marker for that date; run it by hand with **force** to post again) and skips if
+the site has not published today's report yet.
 
 Posts go to **@deeplinethrottle** (<https://www.instagram.com/deeplinethrottle/>),
 not @turbo_todd. Because @deeplinethrottle is a second account added under the
@@ -83,7 +94,7 @@ In <https://github.com/deeplinethrottle/snowforecasting/settings/secrets/actions
 means you are set. If it names @turbo_todd instead, the token is for the wrong
 account: redo step 2.4 signed in as deeplinethrottle.
 
-To post today's report right now, run it again with the box unticked.
+To post today's Story right now, run it again with the box unticked (the **What to post** menu also offers `reel` or `both` for a one-off).
 
 ### 5. Turn on daily posting
 

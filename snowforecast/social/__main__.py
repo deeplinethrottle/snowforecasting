@@ -5,8 +5,9 @@
         preview page index.html. Needs no Instagram account.
 
     python -m snowforecast.social post --site https://snow.deeplinethrottle.com
-        Publishes the Reel and Story that the dashboard site is serving under
-        /social/, if they are today's and not already posted. Needs IG_USER_ID
+        Publishes the Story (and/or Reel, see [instagram] post in
+        config/social.toml) that the dashboard site is serving under /social/,
+        if it is today's. Needs IG_USER_ID
         and IG_ACCESS_TOKEN (see docs/INSTAGRAM.md). --dry-run only checks.
 """
 
@@ -101,7 +102,10 @@ def cmd_post(args) -> int:
     if m["date"] != today and not args.force:
         print("::warning title=Snow Report not posted::the site has not published today's report yet")
         return 1
-    if not m.get("reel"):
+    what = args.what or cfg.instagram_post
+    post_reel, post_story = what in ("reel", "both"), what in ("story", "both")
+    print(f"Posting: {what}")
+    if post_reel and not m.get("reel"):
         print("::error::the site has no Reel video")
         return 1
 
@@ -116,17 +120,19 @@ def cmd_post(args) -> int:
             print(f"::error title=Wrong Instagram account::the token is for @{who}, not @{want}; nothing posted "
                   "(see docs/INSTAGRAM.md step 2)")
             return 1
-        if ig.already_posted(m["marker"]) and not args.force:
+        # Reels carry the caption, so a posted Reel is easy to spot. Stories have no
+        # caption; the workflow keeps a once-a-day marker for them instead.
+        if post_reel and ig.already_posted(m["marker"]) and not args.force:
             print(f"Already posted: {m['marker']}")
             return 0
         if args.dry_run:
             print(f"Dry run: Instagram credentials work for @{who}; nothing posted.")
             return 0
         stamp = m["rendered_at"].replace(":", "")
-        if not args.story_only:
+        if post_reel:
             rid = ig.post_reel(f"{base}{m['reel']}?v={stamp}", m["caption"], f"{base}{m['cover']}?v={stamp}")
             print(f"::notice title=Reel posted::{m['marker']} (media {rid})")
-        if not args.reel_only:
+        if post_story:
             sid = ig.post_story(f"{base}{m['story']}?v={stamp}")
             print(f"::notice title=Story posted::{m['marker']} (media {sid})")
     except InstagramError as exc:
@@ -148,8 +154,8 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--site", required=True, help="dashboard base URL")
     q.add_argument("--dry-run", action="store_true")
     q.add_argument("--force", action="store_true", help="post even if not today's or already posted")
-    q.add_argument("--reel-only", action="store_true")
-    q.add_argument("--story-only", action="store_true")
+    q.add_argument("--what", choices=["story", "reel", "both"],
+                   help="what to post (default: [instagram] post in config/social.toml)")
     q.set_defaults(func=cmd_post)
     args = p.parse_args(argv)
     return args.func(args)
