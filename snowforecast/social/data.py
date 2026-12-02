@@ -42,6 +42,7 @@ class SocialConfig:
     instagram_username: str = "deeplinethrottle"
     hashtags: list[str] = field(default_factory=list)
     footer: str = ""
+    safety: str = ""
 
 
 def load_social_config(path: Path | str = SOCIAL_CONFIG) -> SocialConfig:
@@ -61,6 +62,7 @@ def load_social_config(path: Path | str = SOCIAL_CONFIG) -> SocialConfig:
         instagram_username=raw.get("instagram", {}).get("username", "deeplinethrottle"),
         hashtags=list(c.get("hashtags", [])),
         footer=c.get("footer", ""),
+        safety=c.get("safety", ""),
     )
     # Environment override, so a workflow variable can flip it without a commit.
     env = os.environ.get("SOCIAL_SHOW_AVALANCHE", "").strip().lower()
@@ -80,6 +82,7 @@ class Day:
     temp_max_c: float | None
     temp_min_c: float | None
     gust_kmh: float | None
+    freezing_m: float | None = None     # blended daily low of the freezing level
     avalanche: tuple[str | None, str | None, str | None] = (None, None, None)
 
 
@@ -177,6 +180,7 @@ def build_area(exports: Path, area_id: str, cfg: SocialConfig) -> AreaReport | N
         days.append(Day(
             date=d, snow_cm=r.get("snow_cm"), low_cm=r.get("snow_low_cm"), high_cm=r.get("snow_high_cm"),
             temp_max_c=r.get("temp_max_c"), temp_min_c=r.get("temp_min_c"), gust_kmh=r.get("gust_max_kmh"),
+            freezing_m=r.get("freezing_level_m"),
             avalanche=(r.get("avy_alpine"), r.get("avy_treeline"), r.get("avy_below_treeline")),
         ))
     win = _window(doc.get("daily", []), today, cfg.window_days)

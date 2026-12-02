@@ -15,7 +15,7 @@ TODAY = date(2026, 12, 1)
 def _daily(snow, avy="considerable"):
     return [{"valid_date": (TODAY + timedelta(days=i)).isoformat(), "snow_cm": s, "snow_low_cm": s / 2,
              "snow_high_cm": s * 2, "confidence": "medium", "temp_max_c": -3, "temp_min_c": -8,
-             "gust_max_kmh": 20, "avy_alpine": avy, "avy_treeline": "moderate", "avy_below_treeline": "low"}
+             "gust_max_kmh": 20, "freezing_level_m": 1000 + 100 * i, "avy_alpine": avy, "avy_treeline": "moderate", "avy_below_treeline": "low"}
             for i, s in enumerate(snow)]
 
 
@@ -44,7 +44,7 @@ def exports(tmp_path):
 
 def cfg(**kw):
     base = dict(areas=["revelstoke", "golden"], window_days=3, chart_days=5, hashtags=["DeepLineThrottle", "#sledding"],
-                footer="Check avalanche.ca.", dashboard_url="example.org")
+                footer="AI summary.", safety="Check avalanche.ca.", dashboard_url="example.org")
     base.update(kw)
     return SocialConfig(**base)
 
@@ -79,10 +79,11 @@ def test_avalanche_text_kept_out_unless_enabled(exports):
 def test_caption(exports):
     r = build_report(exports, cfg(), TODAY)
     text = build_caption(r)
-    assert text.startswith("❄️ " + caption_marker(r))
+    assert text.startswith("❄️ " + caption_marker(r) + "\n⚠️ Check avalanche.ca.\n")
     assert "REVELSTOKE: 15 cm (models 8–30)" in text
     assert "Best day: Wed · -8 to -3°C" in text
     assert "Spots: Joss Mountain 17" in text
+    assert "Freezing level 1,000–1,200 m (3,300–3,900 ft)" in text
     assert "Revy is getting a fresh coat 🏔️" in text
     assert "#DeepLineThrottle #sledding" in text
     assert len(text) <= 2200
@@ -104,6 +105,9 @@ def test_caption_drops_detail_to_fit(exports):
     short = build_caption(r, budget=len(full) - 10)
     assert len(short) <= len(full) - 10
     assert "°C" not in short and short.startswith("❄️ ")
+    assert "Freezing level" in short  # dropped only after temperatures
+    shorter = build_caption(r, budget=len(short) - 30)
+    assert "Freezing level" not in shorter
 
 
 def test_post_refuses_wrong_account(monkeypatch, capsys):

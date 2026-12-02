@@ -43,4 +43,7 @@ hashtags = [
   "revelstoke", "goldenbc", "valemount", "blueriver", "mcbride",
   "sicamous", "whistler", "hyder",
 ]
-footer = "AI-assisted summary of public weather models. Conditions change fast: check avalanche.ca before you ride and carry beacon, shovel and probe."
+# Shown right under the caption's title line.
+safety = "Conditions change fast: check avalanche.ca before you ride and carry beacon, shovel and probe."
+# Shown after the area details, before the hashtags.
+footer = "AI-assisted summary of public weather models."
