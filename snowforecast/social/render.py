@@ -288,10 +288,10 @@ def conf_badge(d: ImageDraw.ImageDraw, x: float, y: float, level: str | None, si
     f = font("display2", size)
     text = level.upper() + label
     mw = 3 * max(4, size // 4) + 2 * max(3, size // 7)
-    w = mw + 12 + tracked_width(text, f, 5)
+    w = mw + 12 + tracked_width(text, f, 3)
     x0 = x - w / 2 if anchor == "m" else x
     conf_meter(d, x0, y + size * 0.12, level, int(size * 0.9), alpha)
-    tracked(d, (x0 + mw + 12, y), text, f, _alpha(INK, alpha), 5)
+    tracked(d, (x0 + mw + 12, y), text, f, _alpha(INK, alpha), 3)
     return w
 
 
@@ -362,7 +362,7 @@ def _rows(img: Image.Image, report: Report, t: float, top: int, row_h: int, stag
         name = a.name.upper()
         d.text((LEFT + 26 + x_off, y + 38), name, font=fit(name, "display", 54, 300), fill=_alpha(INK, e))
         # bar: slate track, range band, consensus bar
-        x_bar, span = 400, RIGHT - 150 - 400
+        x_bar, span = 450, RIGHT - 150 - 450
         by = y + (row_h - 14) // 2 - 12
         d.rectangle([x_bar, by + 9, x_bar + span, by + 15], fill=_alpha(SLATE, 0.6 * e))
         lo, hi, v = a.window_low_cm or 0, a.window_high_cm or 0, (a.window_cm or 0) * e
