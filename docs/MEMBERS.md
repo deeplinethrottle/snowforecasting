@@ -133,12 +133,17 @@ check **Emails** in Resend. To stop the alerts, run
 ### Email riders when you approve them (optional)
 
 When you click **Approve** on the admin page, the rider gets a "You're in!"
-email with a button to the full forecast. It goes out once, only on the first
-approval (not for automatic approvals, restores after a block, or later
-changes). It uses the same Resend key and `pg_net` as the sign-up alert.
+email with a button to the full forecast. Each person gets it at most once (not for automatic approvals). It uses the same Resend key and `pg_net` as the sign-up alert.
 
 1. **SQL Editor** → **New query**.
 2. Paste all of [`supabase/approval_email.sql`](../supabase/approval_email.sql) and click **Run**.
+
+**Members you approved before this existed:** run this once in the SQL Editor:
+```sql
+select public.send_welcome_to_existing_members();
+```
+It emails every approved member who hasn't had the email yet (not admins, so
+not you) and tells you how many it sent. Nobody gets it twice.
 
 **To change the wording:** open that file, edit the lines in the `EDIT ME`
 block (subject, heading, message, button text, sign-off), then paste the whole
