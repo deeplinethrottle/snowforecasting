@@ -52,7 +52,7 @@ def cfg(**kw):
 def test_repo_config_loads():
     c = load_social_config()
     assert c.show_avalanche_ratings is False
-    assert len(c.hashtags) <= 30
+    assert c.hashtags == ["snow", "snowmobile", "braap", "sendit", "respectthesend"]
     assert "revelstoke" in c.areas
 
 
@@ -89,6 +89,8 @@ def test_caption(exports):
     assert "Revy is getting a fresh coat 🏔️" in text
     assert "#DeepLineThrottle #sledding" in text
     assert len(text) <= 2200
+    r.cfg.hashtags = [f"tag{i}" for i in range(8)]
+    assert build_caption(r).split("\n")[-1] == "#tag0 #tag1 #tag2 #tag3 #tag4"  # Instagram's limit of 5
 
 
 def test_story_and_reel_render(exports, tmp_path):
