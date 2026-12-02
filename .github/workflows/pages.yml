@@ -57,8 +57,9 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements-social.txt
-      - name: Render the Snow Report Reel and Story
-        # Served at <site>/social/ (preview page, reel.mp4, story.png, caption).
+      - name: Render the Snow Report Story
+        # Served at <site>/social/ (preview page and story.png; also the Reel and
+        # caption when [instagram] post is "reel" or "both").
         # A failure here never blocks the dashboard.
         continue-on-error: true
         env:
