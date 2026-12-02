@@ -292,7 +292,7 @@ function render(){
   const d0 = today();
   const avyDay = S.areas.flatMap(a=>a.avalanche||[]).map(x=>x.valid_date).filter(d=>d>=d0).sort()[0];
   const avy = areas.map(a => { const r = (a.avalanche||[]).find(x=>x.valid_date===avyDay);
-    return `<div class="a"><div>${r?.url?`<a href="${esc(r.url)}">${esc(a.name)}</a>`:esc(a.name)}</div>${dg(r?.alpine)}${dg(r?.treeline)}${dg(r?.below_treeline)}</div>`; }).join('');
+    return `<div class="a"><div>${r?.url?`<a href="${esc(avyLink(a, r.url))}" title="${esc(r.region||'')}">${esc(a.name)}</a>`:esc(a.name)}</div>${dg(r?.alpine)}${dg(r?.treeline)}${dg(r?.below_treeline)}</div>`; }).join('');
 
   $('app').innerHTML = `
     <h1>${finding}</h1>
@@ -452,7 +452,7 @@ function initMap(){
   AVYLAYER = L.geoJSON(null, {style: f => { const n = DANGER[(avyFor(f).alpine||'').toLowerCase()] || 0;
       return {color: DCOL[n], weight:1.5, fillColor: DCOL[n], fillOpacity:.28}; },
     onEachFeature: (f, l) => l.on('click', () => { const r = avyFor(f), p = f.properties;
-      l.bindPopup(`<b>${esc(p.title||'Avalanche forecast region')}</b><br>Alpine: ${esc(r.alpine||'no rating')}<br>Treeline: ${esc(r.treeline||'no rating')}<br>Below treeline: ${esc(r.below_treeline||'no rating')}${r.date?'<br>'+esc(fmt(r.date)):''}${p.url?`<br><a href="${esc(p.url)}">Full bulletin on avalanche.ca</a>`:''}`).openPopup(); }) });
+      l.bindPopup(`<b>${esc(p.title||'Avalanche forecast region')}</b><br>Alpine: ${esc(r.alpine||'no rating')}<br>Treeline: ${esc(r.treeline||'no rating')}<br>Below treeline: ${esc(r.below_treeline||'no rating')}${r.date?'<br>'+esc(fmt(r.date)):''}${p.url?`<br><a href="${esc('avalanche.html?region='+encodeURIComponent(p.id||'')+'&u='+encodeURIComponent(p.url))}">Full bulletin on avalanche.ca</a>`:''}`).openPopup(); }) });
   if(AVYGEO) AVYLAYER.addData(AVYGEO);
   STNS = L.layerGroup();
   const seen = new Set();
@@ -463,6 +463,10 @@ function initMap(){
   L.control.layers({'Terrain':topo, 'Satellite':sat}, over, {position:'topright'}).addTo(MAP);
   L.control.scale({imperial:false}).addTo(MAP);
 }
+// Bulletin links change with every new bulletin; avalanche.html looks up the current one on click.
+function avyLink(a, saved){ const q = new URLSearchParams({u: saved || ''});
+  if(a.lat!=null && a.lon!=null){ q.set('lat', a.lat); q.set('lon', a.lon); }
+  return 'avalanche.html?' + q; }
 function avyFor(f){ const d0 = today(), days = f.properties.days || [];
   return days.find(x => x.date === d0) || days.find(x => x.date > d0) || days[0] || {}; }
 
