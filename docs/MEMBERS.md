@@ -4,11 +4,11 @@ snow.deeplinethrottle.com has two levels:
 
 | Free, no sign-in | Members (signed in and approved) |
 |---|---|
-| Snowfall ranking for every area: Yesterday, Today, Tomorrow, This Week (best estimate) | Riding spots (Boulder, Frisby, Joss, Silent Pass, Quartz, Gorman, Clemina, Allan Creek, …) |
-| Map with area pins | Next Week, This Month, Next Month and custom dates |
+| Snowfall ranking for every area for Yesterday, Today and Tomorrow (best estimate) | Riding spots (Boulder, Frisby, Joss, Silent Pass, Quartz, Gorman, Clemina, Allan Creek, …) |
+| Map with area pins | This Week, Next Week, This Month, Next Month and custom dates |
 | Avalanche danger ratings (safety info stays free) | Low-to-high model ranges and confidence |
-| One-line AI headline per area | Day-by-day chart and table (wind, gusts, freezing level, temperatures, snow depth) |
-| | Full AI outlook (best days, next storm, model agreement, spot by spot) and monthly outlooks |
+| | Day-by-day chart and table (wind, gusts, freezing level, temperatures, snow depth) |
+| | Full AI outlook (headline, best days, next storm, model agreement, spot by spot) and monthly outlooks |
 
 The split is set in `snowforecast/members.py` (`FREE_PICKS`, `teaser_*`).
 
@@ -81,14 +81,17 @@ In GitHub: **Settings → Secrets and variables → Actions**.
 
 | Where in GitHub | Name | Value |
 |---|---|---|
-| **Variables** tab | `SUPABASE_URL` | Project URL, like `https://abcdefgh.supabase.co` |
+| **Variables** tab | `SUPABASE_URL` | your Project URL, copied from Supabase (`https://` + your project's own ID + `.supabase.co`) |
 | **Variables** tab | `SUPABASE_ANON_KEY` | the publishable (or anon) key. It is meant to be public. |
 | **Variables** tab | `CONTACT_EMAIL` | optional: the privacy contact shown on the privacy page |
 | **Secrets** tab | `SUPABASE_SERVICE_ROLE_KEY` | the secret (or service_role) key. **Never put this one anywhere else.** |
 
 ## 6. Switch it on
 
-GitHub → **Actions → Collect forecasts → Run workflow**. That run:
+Open https://github.com/deeplinethrottle/snowforecasting/actions/workflows/collect.yml in a desktop browser
+(the GitHub phone app and narrow mobile pages hide the button). On the right, above the list of runs, click
+**Run workflow**, keep "Branch: main", and click the green **Run workflow** button. Or just wait: it runs by
+itself every 3 hours. That run:
 
 - copies the forecast database into private Supabase storage (the first time, from the `data` branch),
 - uploads the detailed forecasts for members,
@@ -108,6 +111,24 @@ GitHub → **Actions → Collect forecasts → Run workflow**. That run:
 On the admin page you can approve people waiting for access, block or delete
 them, make someone else an admin, keep a private note per person, and turn on
 automatic approval if you stop wanting to approve each sign-up.
+
+
+### Email me when someone signs up (optional)
+
+Every admin gets an email from no-reply@deeplinethrottle.com when someone
+creates an account, with a link to the admin page. One-time setup in Supabase:
+
+1. **Database → Extensions**: search for `pg_net` and turn it on.
+2. **Resend → API Keys → Create API key** (Sending access) and copy it.
+3. **SQL Editor**, run (with your key):
+   ```sql
+   select vault.create_secret('re_YOUR_KEY', 'resend_api_key');
+   ```
+4. **SQL Editor**: paste all of [`supabase/signup_alert.sql`](../supabase/signup_alert.sql) and Run.
+
+To test it, sign up with another email address. If an email doesn't arrive,
+check **Emails** in Resend. To stop the alerts, run
+`drop trigger on_profile_created_notify on public.profiles;`.
 
 ---
 

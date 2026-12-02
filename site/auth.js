@@ -24,8 +24,9 @@ window.DLT = (() => {
     if(cached && !fresh) return cached;
     const {data: {session}} = await sb.auth.getSession();
     if(!session){ cached = {enabled: true, user: null}; return cached; }
-    const {data: profile} = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
-    const role = profile?.role || 'pending';
+    const {data: profile, error} = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+    if(error) console.error('Could not read the member profile:', error);
+    const role = profile?.role || (error ? 'error' : 'pending');
     const expired = !!(profile?.access_until && new Date(profile.access_until) < new Date());
     cached = {enabled: true, session, user: session.user, profile, role, expired,
               member: (role === 'member' || role === 'admin') && !expired, admin: role === 'admin'};

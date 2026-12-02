@@ -365,7 +365,7 @@ function joinCard(a){
     <b>Members also get</b>
     <ul>
       <li>Riding spots${a.spot_count ? ` (${a.spot_count} in ${esc(a.name)})` : ''}, each with its own forecast</li>
-      <li>Next week, this month, next month and any dates you choose</li>
+      <li>This week, next week, this month, next month and any dates you choose</li>
       <li>Low-to-high range across 8 models, with a confidence rating</li>
       <li>Day-by-day chart and table: wind, freezing level, temperatures, snow depth</li>
       <li>The full AI outlook: best days to ride, the next storm, model agreement</li>
@@ -512,7 +512,7 @@ async function load(){
   const hash = location.hash.slice(1);
   if(top().some(a=>a.id===hash)) st.area = hash; else if(saved.area && (saved.area==='all'||top().some(a=>a.id===saved.area))) st.area = saved.area;
   if(saved.pick && PICKS.some(p=>p[0]===saved.pick)) st.pick = saved.pick;
-  if(locked(st.pick)) st.pick = 'this_week';
+  if(locked(st.pick)) st.pick = FREE.includes('today') ? 'today' : FREE[0];
   [st.from, st.to] = range(st.pick, today());
   buildFilters(); render();
 }
