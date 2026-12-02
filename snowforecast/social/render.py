@@ -597,6 +597,11 @@ def reel_still(report: Report, index: int, t: float = 3.0) -> Image.Image:
 
 
 def render_story(report: Report, out: Path) -> Path:
+    """The daily Story: the ranking, one short line, and a big call to the website.
+
+    Stories posted through the API can't carry a link sticker, so the address is
+    printed large and the copy points to the link in bio.
+    """
     img = backdrop(_background_path(report), 1.0)
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     Snowfall(110, seed=11).draw(ImageDraw.Draw(layer), 1.3, alpha=150)
@@ -604,22 +609,34 @@ def render_story(report: Report, out: Path) -> Path:
     d = ImageDraw.Draw(img)
     top_kicker(d, report)
     words = report.title.upper().split()
-    title_pair(img, 262, words[0], " ".join(words[1:]), 190)
-    ruled(d, 488, f"{date_caps(report)} {report.date.year}", 44, 14, rule=170)
-    kicker(d, 552, f"{window_label(report)} · CM AT RIDING ELEVATION", size=28, spacing=6)
-    _rows(img, report, 10, top=610, row_h=112)
+    title_pair(img, 258, words[0], " ".join(words[1:]), 160)
+    ruled(d, 440, f"{date_caps(report)} {report.date.year}", 42, 14, rule=170)
+    kicker(d, 500, f"{window_label(report)} · CM AT RIDING ELEVATION", size=26, spacing=6)
+    row_h = 100
+    _rows(img, report, 10, top=548, row_h=row_h)
 
+    # One short line about the area with the most snow
     top = report.ranked[0]
-    y0 = 610 + 112 * len(report.areas) + 6
+    y0 = 548 + row_h * len(report.areas) + 4
     line = (top.social_line or top.headline).upper()
-    fh = font("display2", 46)
+    fh = font("display2", 40)
     lines = wrap(line, fh, RIGHT - LEFT - 70, 2)
-    ph = 70 + 50 * len(lines)
+    ph = 62 + 44 * len(lines)
     card(img, (LEFT, y0, RIGHT, y0 + ph))
-    tracked_parts(d, (LEFT + 34, y0 + 16), [("MOST SNOW ", ORANGE), (top.name.upper(), INK)],
-                  font("display2", 28), 8, anchor="l")
+    tracked_parts(d, (LEFT + 34, y0 + 14), [("MOST SNOW ", ORANGE), (top.name.upper(), INK)],
+                  font("display2", 26), 8, anchor="l")
     for i, l in enumerate(lines):
-        d.text((LEFT + 34, y0 + 54 + i * 50), l, font=fh, fill=INK)
-    footer(d, report, y=min(y0 + ph + 30, 1760))
+        d.text((LEFT + 34, y0 + 48 + i * 44), l, font=fh, fill=INK)
+
+    # Call to action: the website, printed big
+    y = y0 + ph + 26
+    kicker(d, y, "FULL FORECAST FOR EVERY SPOT", INK, 30, 10)
+    url = (report.cfg.dashboard_url or "").upper()
+    if url:
+        fu = fit(url, "display", 92, 940)
+        glow_text(img, (CX, y + 40), url, fu, anchor="mt", radius=14)
+        y += 40 + fu.size
+    tracked_parts(d, (CX, y + 12), [("FREE PUBLIC VIEW", INK), (" · SIGN UP FOR MORE · ", MUTED), ("LINK IN BIO", ORANGE)],
+                  font("display2", 28), 6)
     img.convert("RGB").save(out, optimize=True)
     return out

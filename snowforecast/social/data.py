@@ -40,6 +40,7 @@ class SocialConfig:
     audio: str = ""
     background: str = ""
     instagram_username: str = "deeplinethrottle"
+    instagram_post: str = "story"       # story | reel | both
     hashtags: list[str] = field(default_factory=list)
     footer: str = ""
     safety: str = ""
@@ -60,6 +61,7 @@ def load_social_config(path: Path | str = SOCIAL_CONFIG) -> SocialConfig:
         audio=r.get("audio", ""),
         background=r.get("background", ""),
         instagram_username=raw.get("instagram", {}).get("username", "deeplinethrottle"),
+        instagram_post=raw.get("instagram", {}).get("post", "story"),
         hashtags=list(c.get("hashtags", [])),
         footer=c.get("footer", ""),
         safety=c.get("safety", ""),
