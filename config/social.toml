@@ -36,13 +36,9 @@ background = "assets/backgrounds/sled-night.jpg"
 username = "deeplinethrottle"
 
 [caption]
-# Instagram allows at most 30 hashtags and 2,200 characters.
-hashtags = [
-  "DeepLineThrottle", "snowreport", "sledding", "snowmobile", "sledlife",
-  "backcountry", "bcsledding", "britishcolumbia", "alberta", "powder",
-  "revelstoke", "goldenbc", "valemount", "blueriver", "mcbride",
-  "sicamous", "whistler", "hyder",
-]
+# Instagram allows at most 5 hashtags per post (the code keeps only the
+# first 5) and 2,200 characters.
+hashtags = ["snow", "snowmobile", "braap", "sendit", "respectthesend"]
 # Shown right under the caption's title line.
 safety = "Conditions change fast: check avalanche.ca before you ride and carry beacon, shovel and probe."
 # Shown after the area details, before the hashtags.

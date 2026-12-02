@@ -1,6 +1,6 @@
 """The Instagram caption that goes with every Reel: a full written snow report.
 
-Instagram allows 2,200 characters and 30 hashtags. The caption gives every
+Instagram allows 2,200 characters and 5 hashtags. The caption gives every
 area its total, the models' range, the AI's call, the best day, temperatures,
 freezing level (m and ft) and per-spot totals. When that is too long it drops
 detail in steps (temps, then freezing level, then spots, then best day, then
@@ -14,7 +14,7 @@ from .render import fmt_cm
 
 MAX_CAPTION = 2200
 BUDGET = 2150          # margin: Instagram counts some emoji as two characters
-MAX_HASHTAGS = 30
+MAX_HASHTAGS = 5
 
 # Detail levels, most to least. Each later level drops one more item.
 LEVELS = [

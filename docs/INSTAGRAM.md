@@ -113,7 +113,7 @@ Edit `config/social.toml`:
 - `areas`: which areas appear, in which order.
 - `window_days`: the big number on each slide (default: next 3 days).
 - `chart_days`: days in each slide's bar chart (default 5).
-- `hashtags` and `footer`: the caption.
+- `hashtags` (at most 5, Instagram's limit; extras are dropped), `safety` and `footer`: the caption.
 - `audio`: path to a royalty-free track committed to the repo (for example
   `assets/audio/track.mp3`). Posts made through the API cannot use
   Instagram's own music library, so leave this empty if you add music by hand.
