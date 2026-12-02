@@ -19,6 +19,7 @@ import json
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -31,6 +32,7 @@ from .render import render_reel, render_story, reel_still
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <title>Snow Report media</title>
 <style>
 :root{color-scheme:dark}body{margin:0;background:#0c0f14;color:#eef2f7;font:15px/1.5 system-ui,sans-serif}
@@ -42,10 +44,10 @@ a,button{display:inline-block;margin:10px 8px 0 0;padding:9px 14px;border-radius
 h2{font-size:17px;margin:0 0 8px}
 </style></head><body><main>
 <h1>DeepLineThrottle Snow Report · {date}</h1>
-<p>Rendered {rendered} from forecast data of {data}. The daily post is the <b>Story</b>: download it and post it as a Story (add a link sticker to snow.deeplinethrottle.com), or let the Instagram workflow post it at 7 AM. The Reel and caption are for the occasional big-storm post.</p>
+<p>Rendered {rendered_local} from forecast data of {data}. The daily post is the <b>Story</b>: download it and post it as a Story (add a link sticker to snow.deeplinethrottle.com), or let the Instagram workflow post it at 7 AM. The Reel and caption are for the occasional big-storm post.</p>
 <div class="grid">
-<section><h2>Story (daily post)</h2><img src="story.png" alt="Story image"><a href="story.png" download>Download Story</a></section>
-<section><h2>Reel (special posts)</h2><video src="reel.mp4" controls playsinline poster="cover.jpg"></video><a href="reel.mp4" download>Download Reel</a></section>
+<section><h2>Story (daily post)</h2><img src="story.png?v={v}" alt="Story image"><a href="story.png?v={v}" download>Download Story</a></section>
+<section><h2>Reel (special posts)</h2><video src="reel.mp4?v={v}" controls playsinline poster="cover.jpg?v={v}"></video><a href="reel.mp4?v={v}" download>Download Reel</a></section>
 <section><h2>Caption</h2><textarea id="c" readonly>{caption}</textarea><button onclick="navigator.clipboard.writeText(document.getElementById('c').value).then(()=>this.textContent='Copied')">Copy caption</button></section>
 </div></main></body></html>
 """
@@ -66,6 +68,8 @@ def cmd_render(args) -> int:
         audio = ROOT / cfg.audio if cfg.audio else None
         render_reel(report, out / "reel.mp4", audio=audio)
     rendered = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    now_local = datetime.now(ZoneInfo(cfg.timezone))
+    rendered_local = now_local.strftime("%a %b %-d, %-I:%M %p")
     manifest = {
         "date": report.date.isoformat(),
         "marker": caption_marker(report),
@@ -81,7 +85,8 @@ def cmd_render(args) -> int:
     }
     (out / "latest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False))
     (out / "index.html").write_text(PAGE.replace("{date}", html.escape(report.date_label))
-                                    .replace("{rendered}", rendered)
+                                    .replace("{rendered_local}", html.escape(rendered_local))
+                                    .replace("{v}", rendered.replace(":", "").replace("-", ""))
                                     .replace("{data}", html.escape(str(report.generated_at)[:16]))
                                     .replace("{caption}", html.escape(caption)))
     print(f"Snow Report {report.date_label}: {', '.join(f'{a.name} {a.window_cm}' for a in report.ranked)}")
