@@ -6,15 +6,22 @@ permission (see docs/SETUP.md). Collection for the dashboard is fine.
 
 from __future__ import annotations
 
+import math
 import re
 from datetime import date
 
 from .. import http
-from ..config import Config
+from ..config import DEFAULT_AVALANCHE_ADVICE, Config
 from ..store import log_run, now_utc
 
 SOURCE = "avalanche-canada"
 URL = "https://api.avalanche.ca/forecasts/en/products/point"
+AREAS_URL = "https://api.avalanche.ca/forecasts/en/areas"
+PRODUCTS_URL = "https://api.avalanche.ca/forecasts/en/products"
+# A riding point that sits just outside every forecast region (often a valley
+# floor or trailhead) uses the nearest region within this distance, labelled
+# as the nearest region. Farther away it gets no rating at all.
+NEAREST_MAX_KM = 15.0
 
 _TAGS = re.compile(r"<[^>]+>")
 
@@ -55,12 +62,57 @@ def parse(payload: dict, tz: str) -> list[dict]:
     return rows
 
 
+def _rings(geom: dict):
+    polys = [geom.get("coordinates") or []] if geom.get("type") == "Polygon" else geom.get("coordinates") or []
+    for poly in polys:
+        yield from poly
+
+
+def distance_km(lat: float, lon: float, geom: dict) -> float:
+    """Approximate distance from a point to a region's boundary, in km."""
+    kx, ky = 111.32 * math.cos(math.radians(lat)), 110.57
+    best = math.inf
+    for ring in _rings(geom):
+        pts = [((x - lon) * kx, (y - lat) * ky) for x, y, *_ in ring]
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            dx, dy = bx - ax, by - ay
+            t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, -(ax * dx + ay * dy) / (dx * dx + dy * dy)))
+            best = min(best, math.hypot(ax + t * dx, ay + t * dy))
+    return best
+
+
+def nearest_product(lat: float, lon: float, areas_geo: dict, products, max_km: float = NEAREST_MAX_KM):
+    """The forecast product of the closest region within max_km, with its distance."""
+    by_area = {(p.get("area") or {}).get("id"): p
+               for p in (products if isinstance(products, list) else products.get("products", []))}
+    best = None
+    for f in areas_geo.get("features", []):
+        fid = f.get("id") or (f.get("properties") or {}).get("id")
+        if fid not in by_area:
+            continue
+        d = distance_km(lat, lon, f.get("geometry") or {})
+        if d <= max_km and (best is None or d < best[1]):
+            best = (by_area[fid], d)
+    return best
+
+
 def collect(conn, cfg: Config) -> int:
     total = 0
+    regions = None  # (areas geojson, products), fetched only if a point needs the nearest region
     for area in cfg.areas.values():
         try:
             payload = http.get_json(URL, params={"lat": area.lat, "long": area.lon})
             rows = parse(payload, area.timezone)
+            # Areas with their own avalanche advice (Hyder) keep it instead of borrowing a nearby region.
+            if not rows and area.avalanche_advice == DEFAULT_AVALANCHE_ADVICE:
+                if regions is None:
+                    regions = (http.get_json(AREAS_URL), http.get_json(PRODUCTS_URL))
+                hit = nearest_product(area.lat, area.lon, *regions)
+                if hit:
+                    product, km = hit
+                    rows = parse(product, area.timezone)
+                    for r in rows:
+                        r["region"] = f"{r['region']} (nearest region, {km:.0f} km away)"
             fetched = now_utc()
             for r in rows:
                 conn.execute(

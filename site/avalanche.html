@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Avalanche forecast · DeepLineThrottle Snow Forecast</title>
+<link rel="stylesheet" href="members.css">
+</head>
+<body>
+<main class="pad"><div class="wrap narrow prose">
+<p id="msg">Opening the current Avalanche Canada forecast…</p>
+</div></main>
+<script>
+/* Sends riders to today's Avalanche Canada bulletin.
+   Bulletin links (avalanche.ca/forecasts/<bulletin id>_<region id>) change every
+   time a new bulletin is issued, so the dashboard links here instead and the
+   current link is looked up when the rider clicks:
+     ?lat=..&lon=..   the forecast covering that point
+     &u=<saved link>  the link saved at the last data update; its region id is
+                      used for points just outside every region (nearest region)
+     ?region=<id>     a forecast region by id (map popups)
+   Falls back to the saved link, then to the avalanche.ca map. */
+(async () => {
+  const q = new URLSearchParams(location.search), API = 'https://api.avalanche.ca/forecasts/en/products';
+  const safe = u => /^https:\/\/(www\.)?avalanche\.ca\//.test(u || '') ? u : '';
+  const saved = safe(q.get('u'));
+  const region = q.get('region') || (saved.match(/_([0-9a-f]{16,})\/?$/) || [])[1];
+  let url = '';
+  try {
+    const lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon'));
+    if (isFinite(lat) && isFinite(lon))
+      url = safe((await (await fetch(`${API}/point?lat=${lat}&long=${lon}`)).json()).url);
+    if (!url && region) {
+      const all = await (await fetch(API)).json();
+      url = safe((all.find(p => p.area?.id === region) || {}).url);
+    }
+  } catch (e) {}
+  location.replace(url || saved || 'https://avalanche.ca/map');
+})();
+</script>
+</body>
+</html>

@@ -144,3 +144,17 @@ def test_avalanche_map_keeps_nearby_regions_with_ratings():
     p = geo["features"][0]["properties"]
     assert p["title"] == "North Columbia" and p["url"] == "https://avalanche.ca/x"
     assert p["days"] == [{"date": "2026-12-01", "alpine": "considerable", "treeline": "moderate", "below_treeline": "low"}]
+
+
+def test_avalanche_nearest_region_for_points_just_outside():
+    from snowforecast.sources.avalanche import nearest_product, distance_km
+    square = {"type": "Polygon", "coordinates": [[[-117.0, 51.0], [-116.9, 51.0], [-116.9, 51.1], [-117.0, 51.1], [-117.0, 51.0]]]}
+    geo = {"features": [{"id": "dogtooth", "geometry": square}]}
+    products = [{"area": {"id": "dogtooth"}, "url": "https://avalanche.ca/forecasts/abc_dogtooth",
+                 "report": {"title": "Dogtooth"}}]
+    # About 2 km west of the region: use it, with the distance
+    product, km = nearest_product(51.05, -117.03, geo, products)
+    assert product["report"]["title"] == "Dogtooth" and 1.5 < km < 2.5
+    assert abs(distance_km(51.05, -117.03, square) - km) < 1e-9
+    # 50 km away: no region rather than a misleading one
+    assert nearest_product(51.5, -117.0, geo, products) is None
