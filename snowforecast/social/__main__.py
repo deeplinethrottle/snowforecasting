@@ -42,10 +42,10 @@ a,button{display:inline-block;margin:10px 8px 0 0;padding:9px 14px;border-radius
 h2{font-size:17px;margin:0 0 8px}
 </style></head><body><main>
 <h1>DeepLineThrottle Snow Report · {date}</h1>
-<p>Rendered {rendered} from forecast data of {data}. Download and post from your phone, or let the Instagram workflow post it.</p>
+<p>Rendered {rendered} from forecast data of {data}. The daily post is the <b>Story</b>: download it and post it as a Story (add a link sticker to snow.deeplinethrottle.com), or let the Instagram workflow post it at 7 AM. The Reel and caption are for the occasional big-storm post.</p>
 <div class="grid">
-<section><h2>Reel</h2><video src="reel.mp4" controls playsinline poster="cover.jpg"></video><a href="reel.mp4" download>Download Reel</a></section>
-<section><h2>Story</h2><img src="story.png" alt="Story image"><a href="story.png" download>Download Story</a></section>
+<section><h2>Story (daily post)</h2><img src="story.png" alt="Story image"><a href="story.png" download>Download Story</a></section>
+<section><h2>Reel (special posts)</h2><video src="reel.mp4" controls playsinline poster="cover.jpg"></video><a href="reel.mp4" download>Download Reel</a></section>
 <section><h2>Caption</h2><textarea id="c" readonly>{caption}</textarea><button onclick="navigator.clipboard.writeText(document.getElementById('c').value).then(()=>this.textContent='Copied')">Copy caption</button></section>
 </div></main></body></html>
 """
