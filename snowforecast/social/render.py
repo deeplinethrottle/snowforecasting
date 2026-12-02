@@ -266,6 +266,35 @@ class Snowfall:
             d.ellipse([x - r, y - r, x + r, y + r], fill=(235, 240, 250, int(alpha * (r / 5.5))))
 
 
+CONF_LEVELS = {"low": 1, "medium": 2, "high": 3}
+
+
+def conf_meter(d: ImageDraw.ImageDraw, x: float, y: float, level: str | None, h: int = 30, alpha: float = 1.0) -> float:
+    """Three rising bars, filled orange up to the confidence level. Returns the width."""
+    n = CONF_LEVELS.get((level or "").lower(), 0)
+    bw, gap = max(4, h // 4), max(3, h // 7)
+    for i in range(3):
+        bh = h * (i + 1) / 3
+        col = ORANGE if i < n else SLATE
+        d.rectangle([x + i * (bw + gap), y + h - bh, x + i * (bw + gap) + bw, y + h], fill=_alpha(col, alpha))
+    return 3 * bw + 2 * gap
+
+
+def conf_badge(d: ImageDraw.ImageDraw, x: float, y: float, level: str | None, size: int = 28, alpha: float = 1.0,
+               anchor: str = "l", label: str = " CONFIDENCE") -> float:
+    """Meter plus 'HIGH CONFIDENCE'. anchor l/m on x; y is the top. Returns the width."""
+    if not level:
+        return 0
+    f = font("display2", size)
+    text = level.upper() + label
+    mw = 3 * max(4, size // 4) + 2 * max(3, size // 7)
+    w = mw + 12 + tracked_width(text, f, 5)
+    x0 = x - w / 2 if anchor == "m" else x
+    conf_meter(d, x0, y + size * 0.12, level, int(size * 0.9), alpha)
+    tracked(d, (x0 + mw + 12, y), text, f, _alpha(INK, alpha), 5)
+    return w
+
+
 def window_label(report: Report) -> str:
     n = report.cfg.window_days
     return "TODAY" if n == 1 else f"NEXT {n} DAYS"
@@ -329,6 +358,7 @@ def _rows(img: Image.Image, report: Report, t: float, top: int, row_h: int, stag
         x_off = int(40 * (1 - e))
         card(img, (LEFT + x_off, y, RIGHT, y + row_h - 14), alpha=e)
         d.text((LEFT + 26 + x_off, y + 10), f"{i + 1:02d}", font=font("display", 30), fill=_alpha(ORANGE, e))
+        conf_badge(d, LEFT + 72 + x_off, y + 12, a.confidence, 24, alpha=e, label=" CONFIDENCE")
         name = a.name.upper()
         d.text((LEFT + 26 + x_off, y + 38), name, font=fit(name, "display", 54, 300), fill=_alpha(INK, e))
         # bar: slate track, range band, consensus bar
@@ -401,9 +431,16 @@ def slide_area(img: Image.Image, report: Report, a: AreaReport, t: float, scale:
     glow_text(img, (x + fbig.getlength(num) + 16, 798), "CM", fcm, anchor="ls")
     lo, hi = a.window_low_cm, a.window_high_cm
     rng = f"MODELS {fmt_cm(lo)}–{fmt_cm(hi)} CM" if lo is not None and hi is not None else ""
-    if a.agreement:
-        rng += f"  ·  AGREEMENT {a.agreement.upper()}"
-    tracked(d, (CX, 830), rng, font("display2", 28), MUTED, 5, anchor="m")
+    fr = font("display2", 28)
+    if a.confidence:
+        rng += "   ·   "
+        badge_w = conf_badge(d, 0, -100, a.confidence, 32)   # measure only (drawn off-canvas)
+        total = tracked_width(rng, fr, 5) + badge_w
+        x0 = CX - total / 2
+        tracked(d, (x0, 830), rng, fr, MUTED, 5)
+        conf_badge(d, x0 + tracked_width(rng, fr, 5) + 5, 827, a.confidence, 32)
+    else:
+        tracked(d, (CX, 830), rng, fr, MUTED, 5, anchor="m")
 
     _chart(img, a, top=905, height=200, e=t / 0.9, scale=scale)
 

@@ -105,6 +105,7 @@ class AreaReport:
     window_low_cm: float | None
     window_high_cm: float | None
     agreement: str | None               # high | medium | low (AI or blend)
+    confidence: str | None              # overall: the AI's rating, else model agreement
     headline: str                       # safe for the media
     social_line: str                    # the AI's social line, safe for the media (no emoji)
     caption_line: str                   # the same line with its emoji, for the caption
@@ -196,6 +197,7 @@ def build_area(exports: Path, area_id: str, cfg: SocialConfig) -> AreaReport | N
     social = clean_text(ai.get("social_caption"), allow)
     caption_line = clean_text(ai.get("social_caption"), allow, keep_emoji=True)
     agreement = (ai.get("model_agreement") or {}).get("level") or agreement
+    confidence = ai.get("confidence") if ai.get("confidence") in ("high", "medium", "low") else agreement
     best = None
     for b in ai.get("best_days") or []:
         try:
@@ -215,7 +217,7 @@ def build_area(exports: Path, area_id: str, cfg: SocialConfig) -> AreaReport | N
     return AreaReport(
         id=area_id, name=doc["name"], spot_names=doc.get("spot", ""), province=doc.get("province", ""),
         today=today, days=days, window_cm=window_cm, window_low_cm=low, window_high_cm=high,
-        agreement=agreement, headline=headline, social_line=social, caption_line=caption_line, best_day=best, spots=spots,
+        agreement=agreement, confidence=confidence, headline=headline, social_line=social, caption_line=caption_line, best_day=best, spots=spots,
     )
 
 

@@ -64,6 +64,8 @@ def test_report_numbers_and_ranking(exports):
     assert [a.id for a in r.ranked] == ["revelstoke", "golden"]
     assert rev.spots[0].name == "Joss Mountain" and rev.spots[0].window_cm == 17
     assert rev.best_day == date(2026, 12, 2) and rev.agreement == "high"
+    assert rev.confidence == "high"        # no AI rating: falls back to model agreement
+    assert gold.confidence == "medium"     # no AI file: blend's daily agreement
     assert len(rev.days) == 5 and gold.days[4].snow_cm == 20
 
 
