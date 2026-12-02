@@ -130,6 +130,25 @@ To test it, sign up with another email address. If an email doesn't arrive,
 check **Emails** in Resend. To stop the alerts, run
 `drop trigger on_profile_created_notify on public.profiles;`.
 
+### Email riders when you approve them (optional)
+
+When you click **Approve** on the admin page, the rider gets a "You're in!"
+email with a button to the full forecast. It goes out once, only on the first
+approval (not for automatic approvals, restores after a block, or later
+changes). It uses the same Resend key and `pg_net` as the sign-up alert.
+
+1. **SQL Editor** → **New query**.
+2. Paste all of [`supabase/approval_email.sql`](../supabase/approval_email.sql) and click **Run**.
+
+**To change the wording:** open that file, edit the lines in the `EDIT ME`
+block (subject, heading, message, button text, sign-off), then paste the whole
+file into the SQL Editor again and Run. Keep the single quotes around each
+piece of text, and type an apostrophe twice inside it (`you''re`). To stop
+these emails, run `drop trigger on_profile_approved_email on public.profiles;`.
+
+The sign-in link emails themselves are Supabase's: edit them in
+**Authentication → Emails → Templates**.
+
 ### Feedback form
 
 The **Feedback** button (top of the dashboard, and in the footer and page
