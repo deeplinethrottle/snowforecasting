@@ -1,0 +1,24 @@
+{
+ "id": "hyder",
+ "name": "Hyder",
+ "today": "2026-12-05",
+ "generated_at": "2026-12-05T19:05:59+00:00",
+ "tier": "teaser",
+ "daily": [
+  {
+   "valid_date": "2026-12-04",
+   "basis": "estimate",
+   "snow_cm": 16.3
+  },
+  {
+   "valid_date": "2026-12-05",
+   "basis": "forecast",
+   "snow_cm": 18.5
+  },
+  {
+   "valid_date": "2026-12-06",
+   "basis": "forecast",
+   "snow_cm": 20.7
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "id": "golden",
+ "name": "Golden",
+ "today": "2026-12-05",
+ "generated_at": "2026-12-05T19:05:59+00:00",
+ "tier": "teaser",
+ "daily": [
+  {
+   "valid_date": "2026-12-04",
+   "basis": "observed",
+   "snow_cm": 0.0
+  },
+  {
+   "valid_date": "2026-12-05",
+   "basis": "forecast",
+   "snow_cm": 0.0
+  },
+  {
+   "valid_date": "2026-12-06",
+   "basis": "forecast",
+   "snow_cm": 0.2
+  }
+ ]
+}
