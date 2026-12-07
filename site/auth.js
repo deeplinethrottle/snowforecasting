@@ -43,14 +43,39 @@ window.DLT = (() => {
     return r.json();
   }
 
+  // Opened from a phone home-screen icon rather than a browser tab. On iPhone
+  // such an app keeps its own storage, apart from Safari: an emailed link opens
+  // in Safari and signs in Safari only, so in the app riders type the code.
+  const standalone = () => !!(navigator.standalone || window.matchMedia?.('(display-mode: standalone)').matches);
+
+  // The address a code was just sent to, kept for an hour (as long as the code
+  // lasts) so the "type the code" step is still there when the rider switches
+  // to their mail app and back, even if the phone reloads the page meanwhile.
+  const PENDING = 'dlt-pending-signin', PENDING_MS = 60 * 60 * 1000;
+  function pendingEmail(){
+    try {
+      const p = JSON.parse(localStorage.getItem(PENDING) || 'null');
+      if(p?.email && Date.now() - p.at < PENDING_MS) return p.email;
+      localStorage.removeItem(PENDING);
+    } catch(e) {}
+    return null;
+  }
+  function setPending(email){
+    try { email ? localStorage.setItem(PENDING, JSON.stringify({email, at: Date.now()})) : localStorage.removeItem(PENDING); } catch(e) {}
+  }
+
   async function sendLink(email){
     const {error} = await sb.auth.signInWithOtp({email, options: {
       emailRedirectTo: new URL('account.html', location.href).href, shouldCreateUser: true}});
     if(error) throw error;
+    setPending(email);
   }
   async function verifyCode(email, token){
+    // New riders get the "Confirm signup" email, returning riders "Magic Link";
+    // both carry the same kind of code, which type 'email' accepts.
     const {error} = await sb.auth.verifyOtp({email, token, type: 'email'});
     if(error) throw error;
+    setPending(null);
     cached = null;
   }
   async function signOut(){ await sb.auth.signOut(); cached = null; }
@@ -89,5 +114,6 @@ window.DLT = (() => {
     window.DLTFeedback?.wire();
   }
 
-  return {enabled, client: sb, config: C, state, memberJSON, sendLink, verifyCode, signOut, headerLink};
+  return {enabled, client: sb, config: C, state, memberJSON, sendLink, verifyCode, signOut, headerLink,
+          standalone, pendingEmail, setPending};
 })();
