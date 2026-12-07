@@ -50,9 +50,24 @@ collector touches it every 3 hours, so this won't happen.
    - Site URL: `https://snow.deeplinethrottle.com`
    - Redirect URLs → **Add URL**: `https://snow.deeplinethrottle.com/**`
 2. **Authentication → Sign In / Providers → Email**: leave it enabled (it is by default).
-3. Optional, recommended for phones: **Authentication → Emails → Templates → Magic Link**. Under the link, add the line
-   `Or type this code: {{ .Token }}`
-   so people whose email app opens links in a different browser can type the code on the sign-in page instead.
+3. **Put the sign-in code in the emails** (needed for riders who saved the site to their home screen, see
+   [Home-screen app](#home-screen-app-staying-signed-in) below). Do this for **both** templates, because new riders get
+   "Confirm signup" and returning riders get "Magic Link":
+   1. **Authentication → Emails → Templates → Magic Link**. Set **Subject** to `Your DeepLineThrottle Snow sign-in code`,
+      then replace everything in the **Message body** box with the block below, and click **Save**.
+   2. **Authentication → Emails → Templates → Confirm signup**. Set **Subject** to `Your DeepLineThrottle Snow sign-up code`,
+      paste the same block, and click **Save**.
+
+   ```html
+   <h2>Your sign-in code</h2>
+   <p style="font-size:32px;font-weight:bold;letter-spacing:6px;margin:12px 0">{{ .Token }}</p>
+   <p>Type this code on the DeepLineThrottle Snow sign-in page.</p>
+   <p>Saved the forecast to your phone's home screen? Use the code in the app. The link below opens your browser instead of the app.</p>
+   <p><a href="{{ .ConfirmationURL }}">Or tap here to sign in in your browser</a></p>
+   <p style="color:#888;font-size:13px">The code and link work once and expire in 1 hour. If you didn't ask to sign in, you can ignore this email.</p>
+   ```
+
+   Check it: on your phone, open the account page, send yourself a code, and make sure the email shows the number.
 
 ## 4. Email sending (needed before real members sign up)
 
@@ -153,6 +168,23 @@ these emails, run `drop trigger on_profile_approved_email on public.profiles;`.
 
 The sign-in link emails themselves are Supabase's: edit them in
 **Authentication → Emails → Templates**.
+
+### Home-screen app: staying signed in
+
+Riders who tap **Share → Add to Home Screen** get a DLT Snow icon that opens
+the forecast as its own app (set by `site/manifest.webmanifest`). On iPhone
+that app keeps its sign-in apart from Safari, so a link tapped in the Mail app
+signs in Safari, never the app, and the rider ends up asking for a new link
+every time. In the app the sign-in page therefore asks for the **code** from
+the email instead (that is why the templates above must show `{{ .Token }}`).
+Once signed in with the code, the app stays signed in: Supabase keeps the
+session on the phone and renews it in the background, with no expiry unless
+you turn on **Authentication → Sessions → Time-box / Inactivity timeout**
+(leave those off). Signing out, deleting the home-screen icon, or clearing
+website data signs the rider out.
+
+Riders who saved the icon before this change don't need to do anything for
+sign-in; to get the new DLT Snow icon they can delete it and add it again.
 
 ### Feedback form
 

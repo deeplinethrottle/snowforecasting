@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Members sign in · DeepLineThrottle Snow Forecast</title>
+<!-- Saved to a phone home screen: opens as its own app with this icon (sign-in stays inside it, see account.html). -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="DLT Snow">
+<meta name="theme-color" content="#0b0f1c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="members.css">
@@ -28,6 +33,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const app = $('app');
+const APP = DLT.standalone();
 const PERKS = `<ul class="perks">
   <li>Riding spots: Boulder, Frisby, Joss, Silent Pass, Quartz Creek, Gorman, Clemina, Allan Creek and more</li>
   <li>This week, next week, this month, next month and any dates you pick</li>
@@ -39,14 +45,15 @@ const PERKS = `<ul class="perks">
 function signInForm(note){
   app.innerHTML = `
     <h1>Members sign in</h1>
-    <p class="muted">Enter your email and we'll send you a sign-in link. No password needed. New here? The same form creates your account.</p>
+    <p class="muted">Enter your email and we'll send you a ${APP ? 'sign-in code' : 'sign-in link and code'}. No password needed. New here? The same form creates your account.</p>
     ${note ? `<p class="msg err">${esc(note)}</p>` : ''}
     <form class="card" id="f">
       <label for="email">Email</label>
       <input type="email" id="email" required autocomplete="email" inputmode="email" placeholder="you@example.com">
       <p class="muted" style="margin:10px 0 0;font-size:13px">By signing in you agree to our <a href="privacy.html">privacy notice</a>. We only use your email to sign you in and manage your membership.</p>
-      <div class="row"><button class="btn" id="go">Email me a sign-in link</button></div>
+      <div class="row"><button class="btn" id="go">${APP ? 'Email me a code' : 'Email me a sign-in link'}</button></div>
       <div class="msg" id="m" role="status"></div>
+      <p class="muted" style="margin:12px 0 0;font-size:13px"><a href="#" id="have">I already have a code</a></p>
     </form>
     <div class="card"><b>What members get</b>${PERKS}</div>`;
   $('f').addEventListener('submit', async e => {
@@ -56,25 +63,38 @@ function signInForm(note){
     try { await DLT.sendLink(email); codeForm(email); }
     catch(err){ $('go').disabled = false; $('m').className = 'msg err'; $('m').textContent = friendly(err); }
   });
+  $('have').onclick = e => {
+    e.preventDefault();
+    const email = $('email').value.trim();
+    if(!email || !$('email').checkValidity()){ $('m').className = 'msg err'; $('m').textContent = 'Type the email the code was sent to first.'; $('email').focus(); return; }
+    DLT.setPending(email); codeForm(email);
+  };
 }
 
 function codeForm(email){
+  // In the home-screen app the emailed link would sign in Safari, not the app,
+  // so there the code is the way in; in a browser tab the link works too.
   app.innerHTML = `
     <h1>Check your email</h1>
-    <p>We sent a sign-in link to <b>${esc(email)}</b>. Open it on this device and you're in.</p>
+    ${APP
+      ? `<p>We sent a code to <b>${esc(email)}</b>. Open the email, then come back here and type the code.</p>
+         <p class="muted" style="font-size:13px">Don't tap the link in the email: it opens your browser, not this app.</p>`
+      : `<p>We sent a sign-in link and code to <b>${esc(email)}</b>. Tap the link on this device, or type the code below.</p>`}
     <form class="card" id="f">
-      <label for="code">Or type the code from the email</label>
-      <input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456">
+      <label for="code">${APP ? 'Code from the email' : 'Or type the code from the email'}</label>
+      <input type="text" id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456">
       <div class="row"><button class="btn" id="go">Sign in</button><button class="btn ghost" type="button" id="back">Use a different email</button></div>
       <div class="msg" id="m" role="status"></div>
     </form>
     <p class="muted" style="font-size:13px;margin-top:14px">Nothing arrived after a few minutes? Check spam, or go back and send it again.</p>`;
-  $('back').onclick = () => signInForm();
+  $('back').onclick = () => { DLT.setPending(null); signInForm(); };
+  const code = $('code');
+  code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, ''); });
   $('f').addEventListener('submit', async e => {
     e.preventDefault();
-    const code = $('code').value.replace(/\s/g, ''); if(!code) return;
+    const token = code.value.replace(/\D/g, ''); if(!token) return;
     $('go').disabled = true; $('m').className = 'msg'; $('m').textContent = 'Checking…';
-    try { await DLT.verifyCode(email, code); show(); }
+    try { await DLT.verifyCode(email, token); show(); }
     catch(err){ $('go').disabled = false; $('m').className = 'msg err'; $('m').textContent = friendly(err); }
   });
 }
@@ -91,7 +111,15 @@ async function show(){
   // A failed or expired emailed link comes back with the reason in the address.
   const hp = new URLSearchParams(location.hash.slice(1));
   const s = await DLT.state(true);
-  if(!s.user){ signInForm(hp.get('error_description') ? 'That sign-in link has expired or was already used. Send a new one.' : ''); return; }
+  if(!s.user){
+    const failed = hp.get('error_description');
+    // Came back from the mail app (maybe after a reload): pick up at the code step.
+    const pending = !failed && DLT.pendingEmail();
+    if(pending) codeForm(pending);
+    else signInForm(failed ? 'That sign-in link has expired or was already used. Send a new one.' : '');
+    return;
+  }
+  DLT.setPending(null);
   if(location.hash) history.replaceState(null, '', location.pathname);
   const p = s.profile || {}, role = s.role;
   const status = {

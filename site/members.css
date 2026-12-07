@@ -53,3 +53,4 @@ footer a{color:inherit}
 @media(max-width:600px){header img{height:36px}table{font-size:13px}th,td{padding:7px 5px}}
 .card.fb{padding:14px 16px;margin-top:10px}.card.fb.done{opacity:.6}
 code{font:13px ui-monospace,monospace;background:var(--bg2);padding:2px 5px;border-radius:3px}
+input.code{font:700 28px/1 "Barlow Condensed",ui-monospace,monospace;letter-spacing:.3em;text-align:center}
