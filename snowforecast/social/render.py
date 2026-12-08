@@ -21,6 +21,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from ..config import ROOT
+from ..units import inches
 from .data import AreaReport, Report
 
 W, H = 1080, 1920
@@ -362,7 +363,7 @@ def _rows(img: Image.Image, report: Report, t: float, top: int, row_h: int, stag
         name = a.name.upper()
         d.text((LEFT + 26 + x_off, y + 38), name, font=fit(name, "display", 54, 300), fill=_alpha(INK, e))
         # bar: slate track, range band, consensus bar
-        x_bar, span = 450, RIGHT - 150 - 450
+        x_bar, span = 450, RIGHT - 185 - 450
         by = y + (row_h - 14) // 2 - 12
         d.rectangle([x_bar, by + 9, x_bar + span, by + 15], fill=_alpha(SLATE, 0.6 * e))
         lo, hi, v = a.window_low_cm or 0, a.window_high_cm or 0, (a.window_cm or 0) * e
@@ -372,8 +373,10 @@ def _rows(img: Image.Image, report: Report, t: float, top: int, row_h: int, stag
         d.rectangle([x_bar, by, x_bar + max(span * v / top_cm, 6), by + 24], fill=_alpha(ORANGE if i == 0 else BAR, e))
         val = fmt_cm(v)
         fv = font("display", 66)
-        d.text((RIGHT - 70, y + 14), val, font=fv, fill=_alpha(INK, e), anchor="ra")
-        d.text((RIGHT - 24, y + 50), "CM", font=font("display2", 28), fill=_alpha(ORANGE, e), anchor="ra")
+        d.text((RIGHT - 96, y + 14), val, font=fv, fill=_alpha(INK, e), anchor="ra")
+        # cm on top, the same amount in inches underneath
+        d.text((RIGHT - 24, y + 20), "CM", font=font("display2", 28), fill=_alpha(ORANGE, e), anchor="ra")
+        d.text((RIGHT - 24, y + 52), f"{inches(v)} IN", font=font("display2", 24), fill=_alpha(MUTED, e), anchor="ra")
 
 
 def slide_leaderboard(img: Image.Image, report: Report, t: float):
@@ -430,7 +433,9 @@ def slide_area(img: Image.Image, report: Report, a: AreaReport, t: float, scale:
     d.text((x, 545), num, font=fbig, fill=INK)
     glow_text(img, (x + fbig.getlength(num) + 16, 798), "CM", fcm, anchor="ls")
     lo, hi = a.window_low_cm, a.window_high_cm
-    rng = f"MODELS {fmt_cm(lo)}–{fmt_cm(hi)} CM" if lo is not None and hi is not None else ""
+    rng = f"{inches(a.window_cm)} IN" if a.window_cm is not None else ""
+    if lo is not None and hi is not None:
+        rng += f"   ·   MODELS {fmt_cm(lo)}–{fmt_cm(hi)} CM ({inches(lo)}–{inches(hi)} IN)"
     fr = font("display2", 28)
     if a.confidence:
         rng += "   ·   "
@@ -460,7 +465,7 @@ def slide_area(img: Image.Image, report: Report, a: AreaReport, t: float, scale:
         if a.best_day:
             bits.append(("BEST DAY ", a.best_day.strftime("%A").upper()))
         if a.spots:
-            bits.append(("BY SPOT ", "  ·  ".join(f"{s.name.upper()} {fmt_cm(s.window_cm)}" for s in
+            bits.append(("BY SPOT ", "  ·  ".join(f"{s.name.upper()} {fmt_cm(s.window_cm)} CM" for s in
                                                     sorted(a.spots, key=lambda s: -(s.window_cm or 0)))))
         fb = font("display2", 30)
         for k, val in bits:
@@ -611,7 +616,7 @@ def render_story(report: Report, out: Path) -> Path:
     words = report.title.upper().split()
     title_pair(img, 258, words[0], " ".join(words[1:]), 160)
     ruled(d, 440, f"{date_caps(report)} {report.date.year}", 42, 14, rule=170)
-    kicker(d, 500, f"{window_label(report)} · CM AT RIDING ELEVATION", size=26, spacing=6)
+    kicker(d, 500, f"{window_label(report)} · CM / INCHES AT RIDING ELEVATION", size=26, spacing=6)
     row_h = 100
     _rows(img, report, 10, top=548, row_h=row_h)
 

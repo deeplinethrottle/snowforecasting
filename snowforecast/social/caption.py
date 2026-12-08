@@ -10,6 +10,7 @@ trims the calls) so it always fits.
 from __future__ import annotations
 
 from .data import AreaReport, Report
+from ..units import inches
 from .render import fmt_cm
 
 MAX_CAPTION = 2200
@@ -66,9 +67,10 @@ def _freezing(a: AreaReport, n: int) -> str:
 def _area_block(a: AreaReport, rank: int, report: Report, lvl: dict) -> list[str]:
     rng = ""
     if a.window_low_cm is not None and a.window_high_cm is not None and a.window_high_cm > a.window_low_cm:
-        rng = f" (models {fmt_cm(a.window_low_cm)}–{fmt_cm(a.window_high_cm)})"
+        rng = (f" (models {fmt_cm(a.window_low_cm)}–{fmt_cm(a.window_high_cm)} cm,"
+               f" {inches(a.window_low_cm)}–{inches(a.window_high_cm)} in)")
     lead = "🔥 " if rank == 0 and (a.window_cm or 0) >= 1 else ""
-    out = [f"{lead}{a.name.upper()}: {fmt_cm(a.window_cm)} cm{rng}"]
+    out = [f"{lead}{a.name.upper()}: {fmt_cm(a.window_cm)} cm ({inches(a.window_cm)} in){rng}"]
     if lvl["call"] and a.headline:
         out.append(_trim(a.headline, lvl["call"]).rstrip(".") + ".")
     facts = []
@@ -85,7 +87,7 @@ def _area_block(a: AreaReport, rank: int, report: Report, lvl: dict) -> list[str
         if fz:
             out.append(fz)
     if lvl["spots"] and a.spots:
-        out.append("Spots: " + " · ".join(f"{s.name} {fmt_cm(s.window_cm)}" for s in
+        out.append("Spots: " + " · ".join(f"{s.name} {fmt_cm(s.window_cm)} cm ({inches(s.window_cm)} in)" for s in
                                            sorted(a.spots, key=lambda s: -(s.window_cm or 0))))
     return out
 

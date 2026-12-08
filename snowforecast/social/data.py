@@ -18,6 +18,7 @@ from pathlib import Path
 
 from ..config import ROOT
 from ..timeutil import local_today
+from ..units import add_inches
 
 SOCIAL_CONFIG = Path(os.environ.get("SOCIAL_CONFIG", ROOT / "config" / "social.toml"))
 
@@ -141,7 +142,7 @@ def clean_text(text: str | None, allow_avalanche: bool, keep_emoji: bool = False
         return ""
     if not keep_emoji:
         text = _EMOJI.sub("", text)
-    return re.sub(r"\s{2,}", " ", text).strip()
+    return add_inches(re.sub(r"\s{2,}", " ", text).strip())
 
 
 def _sum(vals):
@@ -166,7 +167,7 @@ def _fallback_headline(days: list[Day], window_cm: float | None, window_days: in
     if not snowy:
         return "Mostly dry: a few cm at most" if (window_cm or 0) >= 1 else "Dry stretch ahead"
     biggest = max(snowy, key=lambda d: d.snow_cm or 0)
-    return f"Most snow {biggest.date.strftime('%A')}: about {round(biggest.snow_cm)} cm"
+    return add_inches(f"Most snow {biggest.date.strftime('%A')}: about {round(biggest.snow_cm)} cm")
 
 
 def build_area(exports: Path, area_id: str, cfg: SocialConfig) -> AreaReport | None:
