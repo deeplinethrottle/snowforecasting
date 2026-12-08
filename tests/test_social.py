@@ -82,7 +82,7 @@ def test_caption(exports):
     r = build_report(exports, cfg(), TODAY)
     text = build_caption(r)
     assert text.startswith("❄️ " + caption_marker(r) + "\n⚠️ Check avalanche.ca.\n")
-    assert "REVELSTOKE: 15 cm (models 8–30)" in text
+    assert "REVELSTOKE: 15 cm (6 in) (models 8–30 cm, 3–12 in)" in text
     assert "Best day: Wed · -8 to -3°C" in text
     assert "Spots: Joss Mountain 17" in text
     assert "Freezing level 1,000–1,200 m (3,300–3,900 ft)" in text

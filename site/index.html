@@ -72,7 +72,7 @@ h2{font:800 24px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;lett
 section > h2,.dhead h2{display:flex;align-items:center;gap:12px}
 section > h2::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(--brand),transparent)}
 .top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
-.board .r{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;padding:9px 8px;border-bottom:1px solid var(--rule);cursor:pointer;border-radius:4px;border-left:3px solid transparent}
+.board .r{display:grid;grid-template-columns:8.5em minmax(0,1fr) 9em;gap:10px;align-items:center;padding:9px 8px;border-bottom:1px solid var(--rule);cursor:pointer;border-radius:4px;border-left:3px solid transparent}
 .board .r:hover,.board .r.on{background:var(--panel)}
 .board .r.on{border-left-color:var(--brand)}
 .board .r.kid{padding-block:5px;border-bottom:1px dashed var(--rule)}
@@ -89,6 +89,7 @@ section > h2::after{content:"";flex:1;height:2px;background:linear-gradient(90de
 .val{text-align:right;white-space:nowrap}
 .val b{font:800 26px/1 'Barlow Condensed',sans-serif}
 .val .rg{display:block;font-size:13px;color:var(--muted)}
+.in{color:var(--muted);font-size:.85em;font-weight:500}
 .conf{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}
 .conf i{width:6px;height:6px;border-radius:50%;background:var(--brand)}.conf i.off{background:var(--slate)}
 .note{font-size:13px;color:var(--muted);margin-top:10px}
@@ -152,7 +153,7 @@ footer .brandline span{color:var(--muted)}
 .join .go{display:inline-block;font:600 15px/1 Inter,sans-serif;background:var(--brand);color:#fff;text-decoration:none;padding:12px 16px;border-radius:4px}
 .join .ai-h{font:800 22px/1.15 'Barlow Condensed',sans-serif;margin:6px 0 12px}
 @media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}#map{height:340px}}
-@media(max-width:600px){.board .r{grid-template-columns:6.8em minmax(0,1fr) 6.2em}.row .lab{width:100%}table{font-size:13px}th,td{padding:6px 5px}.fig{height:240px}.filters{position:static}
+@media(max-width:600px){.board .r{grid-template-columns:6.8em minmax(0,1fr) 8em}.row .lab{width:100%}table{font-size:13px}th,td{padding:6px 5px}.fig{height:240px}.filters{position:static}
   .logo{height:56px}header .upd{width:100%;text-align:left;margin-left:0}.kicker{letter-spacing:.22em;font-size:12px}.ruled{letter-spacing:.26em;gap:12px}}
 </style>
 </head>
@@ -208,6 +209,15 @@ const pd = s => new Date(s + 'T00:00:00Z');
 const add = (s,n) => { const d = pd(s); d.setUTCDate(d.getUTCDate()+n); return iso(d); };
 const fmt = (s,o={weekday:'short',month:'short',day:'numeric'}) => pd(s).toLocaleDateString('en-CA',{...o,timeZone:'UTC'});
 const cm = v => v == null ? '–' : (Math.round(v*10)/10).toString();
+// Snow in inches beside centimetres: whole inches, one decimal under 1 in.
+const inch = v => { if(v == null) return '–'; const i = v/2.54; return (i > 0 && i < 1 ? Math.round(i*10)/10 : Math.round(i)).toString(); };
+// Non-breaking spaces keep "25 cm (10 in)" on one line.
+const cmIn = v => v == null ? '–' : `${cm(v)}\u00a0cm\u00a0(${inch(v)}\u00a0in)`;
+const rangeIn = (lo, hi) => `${cm(lo)}–${cm(hi)} cm (${inch(lo)}–${inch(hi)} in)`;
+// Adds inches after every "N cm" or "N–M cm" in AI-written text that doesn't already have them.
+const addIn = s => String(s ?? '').replace(/(\d+(?:\.\d+)?)(?:\s*(?:–|-|to)\s*(\d+(?:\.\d+)?))?\s*cm\b(?!\s*\(\s*[<~]?[\d.]+(?:\s*(?:–|-|to)\s*[\d.]+)?\s*(?:in|")\b)/g,
+  (m, a, b) => `${m} (${b != null ? inch(+a)+'–'+inch(+b) : inch(+a)} in)`);
+const txt = s => addIn(esc(s));
 const monthEnd = s => { const d = pd(s); return iso(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 0))); };
 
 function range(name, today){
@@ -281,8 +291,8 @@ function render(){
   const best = tots[0];
   const fc = best && best.t.forecast && !best.t.observed ? ' forecast' : '';
   const finding = !best || best.t.snow == null ? esc(`No snow numbers for ${label.toLowerCase()} yet`)
-    : st.area==='all' ? `${esc(best.a.name)} leads with <em>${cm(best.t.snow)} cm</em>${fc}`
-    : `${esc(best.a.name)}: <em>${cm(best.t.snow)} cm</em>${fc}`;
+    : st.area==='all' ? `${esc(best.a.name)} leads with <em>${cmIn(best.t.snow)}</em>${fc}`
+    : `${esc(best.a.name)}: <em>${cmIn(best.t.snow)}</em>${fc}`;
   const partial = tots.some(x => x.t.have < x.t.days);
 
   const row = ({a,t}, kid) => {
@@ -291,7 +301,7 @@ function render(){
       <div class="nm">${esc(a.name)}<small>${kid ? esc(a.elevation_m)+' m' : kidsOf(a.id).length ? kidsOf(a.id).length+' riding spots' : a.spot_count ? a.spot_count+' riding spots · members' : esc(a.spot)+' · '+esc(a.elevation_m)+' m'}</small></div>
       <div class="track">${t.snow!=null?`<div class="bar" style="width:${w(t.snow)}%"></div>`:''}
         ${t.low!=null && t.high>t.low ? `<div class="whisk" style="left:${w(t.low)}%;width:${(w(t.high)-w(t.low)).toFixed(1)}%"></div>`:''}</div>
-      <div class="val"><b>${cm(t.snow)}</b> cm${confDots(t.conf)}<span class="rg">${t.low!=null && t.high>t.low ? `${cm(t.low)}–${cm(t.high)} cm` : t.have ? (t.observed?'observed':'&nbsp;') : 'no data yet'}</span></div></div>`;
+      <div class="val"><b>${cm(t.snow)}</b> cm <span class="in">${inch(t.snow)} in</span>${confDots(t.conf)}<span class="rg">${t.low!=null && t.high>t.low ? `${cm(t.low)}–${cm(t.high)} cm · ${inch(t.low)}–${inch(t.high)} in` : t.have ? (t.observed?'observed':'&nbsp;') : 'no data yet'}</span></div></div>`;
   };
   const board = tots.map(x => row(x) + kt[x.a.id].map(k => row(k, true)).join('')).join('');
 
@@ -310,7 +320,7 @@ function render(){
         ${partial ? `<p class="note">Some of these dates are beyond the 16-day model range, so totals cover only the days we have. See the monthly outlook below for the rest.</p>`:''}
       </section>
       <div class="side"><div class="panel mapwrap"><div class="maphead"><h2>Map</h2><span class="note" style="margin:0">Tap a pin for its forecast</span></div><div id="mapSlot"></div>
-        <div class="mapkey"><span>Fresh snow, ${esc(label.toLowerCase())}</span><span>0</span><span class="ramp"></span><span>${Math.round(pinMax(areas))} cm</span><span>· Layers: top right</span></div></div>
+        <div class="mapkey"><span>Fresh snow, ${esc(label.toLowerCase())}</span><span>0</span><span class="ramp"></span><span>${Math.round(pinMax(areas))} cm (${inch(pinMax(areas))} in)</span><span>· Layers: top right</span></div></div>
       <aside class="panel"><h2>Avalanche danger${avyDay ? ', ' + esc(avyDay===d0 ? 'today' : fmt(avyDay)) : ''}</h2>
         <div class="avy"><div class="a h"><div></div><div>Alpine</div><div>Treeline</div><div>Below</div></div>${avy}</div>
         <p class="note">From Avalanche Canada. Hyder is outside their forecast areas. Tap an area for the full bulletin.</p>
@@ -343,8 +353,8 @@ function renderDetail(){
   $('detail').innerHTML = `
     <div class="dhead"><div><h2>${esc(title)}</h2><p class="sub" style="margin:0">${!a.parent && spots.length ? 'Blend of '+esc(spots.map(x=>x.name).join(', ')) : esc(a.elevation_m)+' m'} · ${esc(a.province)} · ${esc(fmt(st.from))}${st.to!==st.from?' to '+esc(fmt(st.to)):''}</p></div>
       <div class="stats">
-        <div class="stat"><b>${cm(t.snow)} cm</b><span>${t.low!=null&&t.high>t.low?`range ${cm(t.low)}–${cm(t.high)}`:'total'}</span></div>
-        <div class="stat"><b>${cm(tc.snow_depth_cm)}${tc.snow_depth_cm!=null?' cm':''}</b><span>snow depth (pillow)</span></div>
+        <div class="stat"><b>${cm(t.snow)} cm</b><span>${inch(t.snow)} in · ${t.low!=null&&t.high>t.low?`range ${cm(t.low)}–${cm(t.high)} cm (${inch(t.low)}–${inch(t.high)} in)`:'total'}</span></div>
+        <div class="stat"><b>${cm(tc.snow_depth_cm)}${tc.snow_depth_cm!=null?' cm':''}</b><span>${tc.snow_depth_cm!=null?inch(tc.snow_depth_cm)+' in · ':''}snow depth (pillow)</span></div>
         <div class="stat"><b>${tc.freezing_level_m!=null?Math.round(tc.freezing_level_m)+' m':'–'}</b><span>freezing level today</span></div>
       </div></div>
     ${spotRow}
@@ -352,8 +362,8 @@ function renderDetail(){
     <div class="fig" id="fig"><svg></svg></div>
     <div class="legend"><span><i style="background:var(--snow)"></i>Forecast</span><span><i style="background:var(--snow2)"></i>Observed / estimated</span><span><i style="background:var(--brand)"></i>Today</span><span>|—| model range</span></div>
     ${outl.length ? `<div class="outlook panel"><h2>Monthly outlook</h2>${outl.map(o=>`<p><b>${esc(fmt(o.period_start,{month:'long',timeZone:'UTC'}))} ${o.variable==='precip'?'snowfall / precipitation':'temperature'}:</b> ${esc(word[o.category]||o.category)}${o.probability!=null&&o.category!=='none'?` (${Math.round(o.probability)}% chance)`:''}</p>`).join('')}<p class="note">Beyond 16 days we compare the ECMWF seasonal ensemble with 30 years of history at this spot instead of giving centimetres.</p></div>`:''}
-    <div class="scroll"><table class="tnum"><thead><tr><th>Day</th><th>Snow cm</th><th>Range</th><th>Confidence</th><th>High °C</th><th>Low °C</th><th>Wind km/h</th><th>Gusts</th><th>Freezing lvl</th><th>Avy alpine</th></tr></thead>
-    <tbody>${days.filter(d=>d>=st.from&&d<=st.to||Math.round((pd(st.to)-pd(st.from))/864e5)<6).map(d=>{const r=byDay[d]||{};return `<tr><td class="${d===a.today?'today':''}">${esc(fmt(d))}</td><td><b>${cm(r.snow_cm)}</b></td><td>${r.snow_low_cm!=null&&r.snow_high_cm>r.snow_low_cm?cm(r.snow_low_cm)+'–'+cm(r.snow_high_cm):''}</td><td>${r.confidence?esc(r.confidence):esc(r.basis||'')}</td><td>${cm(r.temp_max_c)}</td><td>${cm(r.temp_min_c)}</td><td>${r.wind_max_kmh!=null?Math.round(r.wind_max_kmh):'–'}</td><td>${r.gust_max_kmh!=null?Math.round(r.gust_max_kmh):'–'}</td><td>${r.freezing_level_m!=null?Math.round(r.freezing_level_m)+' m':'–'}</td><td>${r.avy_alpine?esc(r.avy_alpine):'–'}</td></tr>`;}).join('')}</tbody></table></div>`;
+    <div class="scroll"><table class="tnum"><thead><tr><th>Day</th><th>Snow cm (in)</th><th>Range cm (in)</th><th>Confidence</th><th>High °C</th><th>Low °C</th><th>Wind km/h</th><th>Gusts</th><th>Freezing lvl</th><th>Avy alpine</th></tr></thead>
+    <tbody>${days.filter(d=>d>=st.from&&d<=st.to||Math.round((pd(st.to)-pd(st.from))/864e5)<6).map(d=>{const r=byDay[d]||{};return `<tr><td class="${d===a.today?'today':''}">${esc(fmt(d))}</td><td><b>${cm(r.snow_cm)}</b>${r.snow_cm!=null?` <span class="in">(${inch(r.snow_cm)})</span>`:''}</td><td>${r.snow_low_cm!=null&&r.snow_high_cm>r.snow_low_cm?`${cm(r.snow_low_cm)}–${cm(r.snow_high_cm)} <span class="in">(${inch(r.snow_low_cm)}–${inch(r.snow_high_cm)})</span>`:''}</td><td>${r.confidence?esc(r.confidence):esc(r.basis||'')}</td><td>${cm(r.temp_max_c)}</td><td>${cm(r.temp_min_c)}</td><td>${r.wind_max_kmh!=null?Math.round(r.wind_max_kmh):'–'}</td><td>${r.gust_max_kmh!=null?Math.round(r.gust_max_kmh):'–'}</td><td>${r.freezing_level_m!=null?Math.round(r.freezing_level_m)+' m':'–'}</td><td>${r.avy_alpine?esc(r.avy_alpine):'–'}</td></tr>`;}).join('')}</tbody></table></div>`;
   $('detail').querySelectorAll('[data-focus]').forEach(el => el.addEventListener('click', () => { st.focus = el.dataset.focus; render(); trackSpot(st.focus); }));
   drawChart(a, days, byDay);
 }
@@ -367,7 +377,7 @@ function joinCard(a){
     : `<p><b>Thanks for joining!</b> Your account is waiting for approval; you'll see all of this as soon as it's approved.</p>`;
   return `<div class="panel join">
     <h2>${esc(a.name)} in detail<small>${a.spot_count ? a.spot_count + ' riding spots, ' : ''}day by day, with the full AI outlook</small></h2>
-    ${o?.headline ? `<div class="tag" style="font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:10px">AI outlook</div><div class="ai-h">${esc(o.headline)}</div>` : ''}
+    ${o?.headline ? `<div class="tag" style="font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:10px">AI outlook</div><div class="ai-h">${txt(o.headline)}</div>` : ''}
     <b>Members also get</b>
     <ul>
       <li>Riding spots${a.spot_count ? ` (${a.spot_count} in ${esc(a.name)})` : ''}, each with its own forecast</li>
@@ -384,21 +394,21 @@ function aiPanel(a){
   const o = AI[a.id]; if(!o) return '';
   const when = new Date(o.generated_at).toLocaleString('en-CA',{timeZone:'America/Edmonton',weekday:'short',hour:'numeric',minute:'2-digit'});
   const ns = o.next_storm || {};
-  const storm = ns.expected ? `<p><b>Next storm:</b> ${esc(ns.start_date ? fmt(ns.start_date) : '')}${ns.end_date && ns.end_date!==ns.start_date ? ' to '+esc(fmt(ns.end_date)) : ''}, ${cm(ns.snow_low_cm)}–${cm(ns.snow_high_cm)} cm. ${esc(ns.summary)}</p>` : '';
-  const best = (o.best_days||[]).map(b=>`<li><b>${esc(fmt(b.date))}</b>: ${esc(b.why)}</li>`).join('');
-  const conc = (o.concerns||[]).map(c=>`<li>${esc(c)}</li>`).join('');
+  const storm = ns.expected ? `<p><b>Next storm:</b> ${esc(ns.start_date ? fmt(ns.start_date) : '')}${ns.end_date && ns.end_date!==ns.start_date ? ' to '+esc(fmt(ns.end_date)) : ''}, ${rangeIn(ns.snow_low_cm, ns.snow_high_cm)}. ${txt(ns.summary)}</p>` : '';
+  const best = (o.best_days||[]).map(b=>`<li><b>${esc(fmt(b.date))}</b>: ${txt(b.why)}</li>`).join('');
+  const conc = (o.concerns||[]).map(c=>`<li>${txt(c)}</li>`).join('');
   const ag = o.model_agreement || {};
   return `<div class="ai panel">
     <div class="tag">AI outlook · ${esc(o.confidence||'')} confidence · ${esc(when)} MT</div>
-    <h3>${esc(o.headline)}</h3>
-    <p>${esc(o.outlook)}</p>${storm}
+    <h3>${txt(o.headline)}</h3>
+    <p>${txt(o.outlook)}</p>${storm}
     <div class="cols">
       ${best ? `<div><b>Best days</b><ul>${best}</ul></div>` : ''}
       ${conc ? `<div><b>Watch for</b><ul>${conc}</ul></div>` : ''}
     </div>
-    <p><b>Model agreement: ${esc(ag.level||'')}.</b> ${esc(ag.summary||'')}</p>
+    <p><b>Model agreement: ${esc(ag.level||'')}.</b> ${txt(ag.summary||'')}</p>
     ${(o.spots||[]).length ? `<div><b>By riding spot</b><ul>${o.spots.map(x => { const n = S.areas.find(y=>y.id===x.spot_id)?.name || x.spot_id;
-      return `<li${x.spot_id===a.id?' class="here"':''}><b>${esc(n)}</b>: ${esc(x.summary)}</li>`; }).join('')}</ul></div>` : ''}
+      return `<li${x.spot_id===a.id?' class="here"':''}><b>${esc(n)}</b>: ${txt(x.summary)}</li>`; }).join('')}</ul></div>` : ''}
     <p class="note">AI-written from public weather models. ${o.avalanche_advice ? esc(o.avalanche_advice) : 'Check <a href="https://avalanche.ca">avalanche.ca</a> before riding and carry rescue gear.'}</p>
   </div>`;
 }
@@ -433,7 +443,7 @@ function drawChart(a, days, byDay){
   svg.onpointermove = e => { const h = e.target.closest('.hit'); if(!h){ tip?.remove(); tip=null; return; }
     const d = days[+h.dataset.i], r = byDay[d] || {};
     if(!tip){ tip = document.createElement('div'); tip.className = 'tip'; fig.appendChild(tip); }
-    tip.textContent = `${fmt(d)}: ${cm(r.snow_cm)} cm` + (r.snow_high_cm>r.snow_low_cm ? ` (${cm(r.snow_low_cm)}–${cm(r.snow_high_cm)})` : '') + (r.confidence ? `, ${r.confidence} confidence` : r.basis ? `, ${r.basis}` : '');
+    tip.textContent = `${fmt(d)}: ${cmIn(r.snow_cm)}` + (r.snow_high_cm>r.snow_low_cm ? `, range ${rangeIn(r.snow_low_cm, r.snow_high_cm)}` : '') + (r.confidence ? `, ${r.confidence} confidence` : r.basis ? `, ${r.basis}` : '');
     const b = h.getBoundingClientRect(), f = fig.getBoundingClientRect();
     tip.style.left = Math.min(Math.max(b.left - f.left + b.width/2, 90), f.width-90) + 'px'; tip.style.top = '10px'; };
   svg.onpointerleave = () => { tip?.remove(); tip = null; };
@@ -489,7 +499,7 @@ function drawMap(areas){
     const t = total(a.id, st.from, st.to), [bg, fg] = snowColor(t.snow, max), kid = !!a.parent, sz = kid ? 30 : 36;
     const m = L.marker([a.lat, a.lon], {riseOnHover:true, keyboard:true, title:a.name, icon: L.divIcon({className:'', iconSize:[sz,sz],
       html:`<div class="pin ${a.id===st.focus?'on':''} ${shown.has(a.id)?'':'dim'}" style="width:${sz}px;height:${sz}px;background:${bg};color:${fg}">${t.snow==null?'–':Math.round(t.snow)}</div>`})});
-    m.bindTooltip(`<b>${esc(kid ? a.name+' ('+(S.areas.find(x=>x.id===a.parent)?.name||'')+')' : a.name)}</b><br>${cm(t.snow)} cm${t.low!=null&&t.high>t.low?` (${cm(t.low)}–${cm(t.high)})`:''}`, {direction:'top', offset:[0,-sz/2]});
+    m.bindTooltip(`<b>${esc(kid ? a.name+' ('+(S.areas.find(x=>x.id===a.parent)?.name||'')+')' : a.name)}</b><br>${cmIn(t.snow)}${t.low!=null&&t.high>t.low?`<br>range ${rangeIn(t.low, t.high)}`:''}`, {direction:'top', offset:[0,-sz/2]});
     m.on('click', () => { if(st.area !== 'all' && st.area !== rootOf(a.id)) st.area = 'all'; st.focus = a.id; render(); trackSpot(a.id);
       $('detail').scrollIntoView({behavior:'smooth', block:'start'}); });
     m.addTo(PINS); if(shown.has(a.id)) pts.push([a.lat, a.lon]);
