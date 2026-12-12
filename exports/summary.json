@@ -1,0 +1,636 @@
+{
+ "generated_at": "2026-12-12T16:21:08+00:00",
+ "tier": "teaser",
+ "free_picks": [
+  "yesterday",
+  "today",
+  "tomorrow"
+ ],
+ "quick_picks": {
+  "yesterday": "Yesterday",
+  "today": "Today",
+  "tomorrow": "Tomorrow"
+ },
+ "areas": [
+  {
+   "id": "revelstoke",
+   "name": "Revelstoke",
+   "spot": "Boulder Mountain, Frisby Ridge, Joss Mountain",
+   "province": "BC",
+   "lat": 51.055,
+   "lon": -118.07,
+   "elevation_m": 1900.0,
+   "timezone": "America/Vancouver",
+   "today": "2026-12-12",
+   "parent": null,
+   "spots": [],
+   "spot_count": 3,
+   "quick_picks": {
+    "yesterday": {
+     "start": "2026-12-11",
+     "end": "2026-12-11",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 3.7,
+     "basis": [
+      "estimate"
+     ]
+    },
+    "today": {
+     "start": "2026-12-12",
+     "end": "2026-12-12",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 0.1,
+     "basis": [
+      "forecast"
+     ]
+    },
+    "tomorrow": {
+     "start": "2026-12-13",
+     "end": "2026-12-13",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 2.9,
+     "basis": [
+      "forecast"
+     ]
+    }
+   },
+   "avalanche": [
+    {
+     "valid_date": "2026-12-12",
+     "region": "Badshot-Battle-Central Selkirk-Clemina-Esplanade-Goat-Gold-Jordan-North Monashee-North Selkirk-Retallack-Valhalla-West Purcell-Whatshan",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "moderate",
+     "url": "https://avalanche.ca/forecasts/27c3c163-2f5f-4db4-aeca-2411ea2f2199_e880b850f7c62b6413a1b8afd303a312ac44703c8c8c7ab4034429a7f809a533",
+     "issued_at": "2026-12-11T23:00:00Z"
+    },
+    {
+     "valid_date": "2026-12-13",
+     "region": "Badshot-Battle-Central Selkirk-Clemina-Esplanade-Goat-Gold-Jordan-North Monashee-North Selkirk-Retallack-Valhalla-West Purcell-Whatshan",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "moderate",
+     "url": "https://avalanche.ca/forecasts/27c3c163-2f5f-4db4-aeca-2411ea2f2199_e880b850f7c62b6413a1b8afd303a312ac44703c8c8c7ab4034429a7f809a533",
+     "issued_at": "2026-12-11T23:00:00Z"
+    },
+    {
+     "valid_date": "2026-12-14",
+     "region": "Badshot-Battle-Central Selkirk-Clemina-Esplanade-Goat-Gold-Jordan-North Monashee-North Selkirk-Retallack-Valhalla-West Purcell-Whatshan",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "moderate",
+     "url": "https://avalanche.ca/forecasts/27c3c163-2f5f-4db4-aeca-2411ea2f2199_e880b850f7c62b6413a1b8afd303a312ac44703c8c8c7ab4034429a7f809a533",
+     "issued_at": "2026-12-11T23:00:00Z"
+    }
+   ],
+   "stations": []
+  },
+  {
+   "id": "golden",
+   "name": "Golden",
+   "spot": "Quartz Creek, Silent Pass, Gorman Lake",
+   "province": "BC",
+   "lat": 51.4,
+   "lon": -117.2,
+   "elevation_m": 1900.0,
+   "timezone": "America/Edmonton",
+   "today": "2026-12-12",
+   "parent": null,
+   "spots": [],
+   "spot_count": 3,
+   "quick_picks": {
+    "yesterday": {
+     "start": "2026-12-11",
+     "end": "2026-12-11",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 7.0,
+     "basis": [
+      "observed"
+     ]
+    },
+    "today": {
+     "start": "2026-12-12",
+     "end": "2026-12-12",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 0.0,
+     "basis": [
+      "forecast"
+     ]
+    },
+    "tomorrow": {
+     "start": "2026-12-13",
+     "end": "2026-12-13",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 0.9,
+     "basis": [
+      "forecast"
+     ]
+    }
+   },
+   "avalanche": [
+    {
+     "valid_date": "2026-12-12",
+     "region": "Dogtooth-East Purcell",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "low",
+     "url": "https://avalanche.ca/forecasts/5d7ee326-4290-4834-8d33-1c2ab387062b_7a5cd88aefa046aa332fbc830fcb5f3f7e422f620aa12e41f176b4b28b7f2767",
+     "issued_at": "2026-12-11T23:00:00Z"
+    },
+    {
+     "valid_date": "2026-12-13",
+     "region": "Dogtooth-East Purcell",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "low",
+     "url": "https://avalanche.ca/forecasts/5d7ee326-4290-4834-8d33-1c2ab387062b_7a5cd88aefa046aa332fbc830fcb5f3f7e422f620aa12e41f176b4b28b7f2767",
+     "issued_at": "2026-12-11T23:00:00Z"
+    },
+    {
+     "valid_date": "2026-12-14",
+     "region": "Dogtooth-East Purcell",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "low",
+     "url": "https://avalanche.ca/forecasts/5d7ee326-4290-4834-8d33-1c2ab387062b_7a5cd88aefa046aa332fbc830fcb5f3f7e422f620aa12e41f176b4b28b7f2767",
+     "issued_at": "2026-12-11T23:00:00Z"
+    }
+   ],
+   "stations": [
+    {
+     "source": "bc-pillow",
+     "station_id": "2A34P",
+     "name": "Glacier NP Rogers Pass Lower",
+     "lat": 51.27011604,
+     "lon": -117.509425,
+     "elevation_m": 1182.0,
+     "distance_km": 25.9
+    }
+   ]
+  },
+  {
+   "id": "valemount",
+   "name": "Valemount",
+   "spot": "Clemina Creek, Allan Creek",
+   "province": "BC",
+   "lat": 52.56,
+   "lon": -119.05,
+   "elevation_m": 1900.0,
+   "timezone": "America/Vancouver",
+   "today": "2026-12-12",
+   "parent": null,
+   "spots": [],
+   "spot_count": 2,
+   "quick_picks": {
+    "yesterday": {
+     "start": "2026-12-11",
+     "end": "2026-12-11",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 6.4,
+     "basis": [
+      "estimate"
+     ]
+    },
+    "today": {
+     "start": "2026-12-12",
+     "end": "2026-12-12",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 0.2,
+     "basis": [
+      "forecast"
+     ]
+    },
+    "tomorrow": {
+     "start": "2026-12-13",
+     "end": "2026-12-13",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 1.9,
+     "basis": [
+      "forecast"
+     ]
+    }
+   },
+   "avalanche": [
+    {
+     "valid_date": "2026-12-12",
+     "region": "Badshot-Battle-Central Selkirk-Clemina-Esplanade-Goat-Gold-Jordan-North Monashee-North Selkirk-Retallack-Valhalla-West Purcell-Whatshan",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "moderate",
+     "url": "https://avalanche.ca/forecasts/27c3c163-2f5f-4db4-aeca-2411ea2f2199_e880b850f7c62b6413a1b8afd303a312ac44703c8c8c7ab4034429a7f809a533",
+     "issued_at": "2026-12-11T23:00:00Z"
+    },
+    {
+     "valid_date": "2026-12-13",
+     "region": "Badshot-Battle-Central Selkirk-Clemina-Esplanade-Goat-Gold-Jordan-North Monashee-North Selkirk-Retallack-Valhalla-West Purcell-Whatshan",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "moderate",
+     "url": "https://avalanche.ca/forecasts/27c3c163-2f5f-4db4-aeca-2411ea2f2199_e880b850f7c62b6413a1b8afd303a312ac44703c8c8c7ab4034429a7f809a533",
+     "issued_at": "2026-12-11T23:00:00Z"
+    },
+    {
+     "valid_date": "2026-12-14",
+     "region": "Badshot-Battle-Central Selkirk-Clemina-Esplanade-Goat-Gold-Jordan-North Monashee-North Selkirk-Retallack-Valhalla-West Purcell-Whatshan",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "moderate",
+     "url": "https://avalanche.ca/forecasts/27c3c163-2f5f-4db4-aeca-2411ea2f2199_e880b850f7c62b6413a1b8afd303a312ac44703c8c8c7ab4034429a7f809a533",
+     "issued_at": "2026-12-11T23:00:00Z"
+    }
+   ],
+   "stations": []
+  },
+  {
+   "id": "blue_river",
+   "name": "Blue River",
+   "spot": "Blue River sled areas",
+   "province": "BC",
+   "lat": 52.12,
+   "lon": -119.25,
+   "elevation_m": 1800.0,
+   "timezone": "America/Vancouver",
+   "today": "2026-12-12",
+   "parent": null,
+   "spots": [],
+   "spot_count": 0,
+   "quick_picks": {
+    "yesterday": {
+     "start": "2026-12-11",
+     "end": "2026-12-11",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 0.0,
+     "basis": [
+      "observed"
+     ]
+    },
+    "today": {
+     "start": "2026-12-12",
+     "end": "2026-12-12",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 0.1,
+     "basis": [
+      "forecast"
+     ]
+    },
+    "tomorrow": {
+     "start": "2026-12-13",
+     "end": "2026-12-13",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 2.0,
+     "basis": [
+      "forecast"
+     ]
+    }
+   },
+   "avalanche": [
+    {
+     "valid_date": "2026-12-12",
+     "region": "Badshot-Battle-Central Selkirk-Clemina-Esplanade-Goat-Gold-Jordan-North Monashee-North Selkirk-Retallack-Valhalla-West Purcell-Whatshan",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "moderate",
+     "url": "https://avalanche.ca/forecasts/27c3c163-2f5f-4db4-aeca-2411ea2f2199_e880b850f7c62b6413a1b8afd303a312ac44703c8c8c7ab4034429a7f809a533",
+     "issued_at": "2026-12-11T23:00:00Z"
+    },
+    {
+     "valid_date": "2026-12-13",
+     "region": "Badshot-Battle-Central Selkirk-Clemina-Esplanade-Goat-Gold-Jordan-North Monashee-North Selkirk-Retallack-Valhalla-West Purcell-Whatshan",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "moderate",
+     "url": "https://avalanche.ca/forecasts/27c3c163-2f5f-4db4-aeca-2411ea2f2199_e880b850f7c62b6413a1b8afd303a312ac44703c8c8c7ab4034429a7f809a533",
+     "issued_at": "2026-12-11T23:00:00Z"
+    },
+    {
+     "valid_date": "2026-12-14",
+     "region": "Badshot-Battle-Central Selkirk-Clemina-Esplanade-Goat-Gold-Jordan-North Monashee-North Selkirk-Retallack-Valhalla-West Purcell-Whatshan",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "moderate",
+     "url": "https://avalanche.ca/forecasts/27c3c163-2f5f-4db4-aeca-2411ea2f2199_e880b850f7c62b6413a1b8afd303a312ac44703c8c8c7ab4034429a7f809a533",
+     "issued_at": "2026-12-11T23:00:00Z"
+    }
+   ],
+   "stations": [
+    {
+     "source": "bc-pillow",
+     "station_id": "1E02P",
+     "name": "Mount Cook",
+     "lat": 52.18214004,
+     "lon": -119.3227,
+     "elevation_m": 1570.0,
+     "distance_km": 8.5
+    }
+   ]
+  },
+  {
+   "id": "mcbride",
+   "name": "McBride",
+   "spot": "Lucille Mountain",
+   "province": "BC",
+   "lat": 53.33,
+   "lon": -120.1,
+   "elevation_m": 1900.0,
+   "timezone": "America/Vancouver",
+   "today": "2026-12-12",
+   "parent": null,
+   "spots": [],
+   "spot_count": 0,
+   "quick_picks": {
+    "yesterday": {
+     "start": "2026-12-11",
+     "end": "2026-12-11",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 0.0,
+     "basis": [
+      "observed"
+     ]
+    },
+    "today": {
+     "start": "2026-12-12",
+     "end": "2026-12-12",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 0.9,
+     "basis": [
+      "forecast"
+     ]
+    },
+    "tomorrow": {
+     "start": "2026-12-13",
+     "end": "2026-12-13",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 5.0,
+     "basis": [
+      "forecast"
+     ]
+    }
+   },
+   "avalanche": [
+    {
+     "valid_date": "2026-12-12",
+     "region": "Blue River-Kakwa-McBride-McGregor-Pine Pass-Premier-Quesnel-Renshaw-Robson-Sugarbowl",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "moderate",
+     "url": "https://avalanche.ca/forecasts/ec789247-e3f5-4e7b-9553-56e318f8f66c_fa22c754e33df48e5b323faec55a991d250e40bfe1041f017ff7ccf939d7b296",
+     "issued_at": "2026-12-11T23:00:00Z"
+    },
+    {
+     "valid_date": "2026-12-13",
+     "region": "Blue River-Kakwa-McBride-McGregor-Pine Pass-Premier-Quesnel-Renshaw-Robson-Sugarbowl",
+     "alpine": "considerable",
+     "treeline": "moderate",
+     "below_treeline": "moderate",
+     "url": "https://avalanche.ca/forecasts/ec789247-e3f5-4e7b-9553-56e318f8f66c_fa22c754e33df48e5b323faec55a991d250e40bfe1041f017ff7ccf939d7b296",
+     "issued_at": "2026-12-11T23:00:00Z"
+    },
+    {
+     "valid_date": "2026-12-14",
+     "region": "Blue River-Kakwa-McBride-McGregor-Pine Pass-Premier-Quesnel-Renshaw-Robson-Sugarbowl",
+     "alpine": "considerable",
+     "treeline": "moderate",
+     "below_treeline": "low",
+     "url": "https://avalanche.ca/forecasts/ec789247-e3f5-4e7b-9553-56e318f8f66c_fa22c754e33df48e5b323faec55a991d250e40bfe1041f017ff7ccf939d7b296",
+     "issued_at": "2026-12-11T23:00:00Z"
+    }
+   ],
+   "stations": [
+    {
+     "source": "bc-pillow",
+     "station_id": "1A02P",
+     "name": "McBride Upper",
+     "lat": 53.30604004,
+     "lon": -120.31926,
+     "elevation_m": 1610.0,
+     "distance_km": 14.8
+    }
+   ]
+  },
+  {
+   "id": "sicamous",
+   "name": "Sicamous",
+   "spot": "Eagle Pass, Owlshead, Blue Lake",
+   "province": "BC",
+   "lat": 50.98,
+   "lon": -118.55,
+   "elevation_m": 1900.0,
+   "timezone": "America/Vancouver",
+   "today": "2026-12-12",
+   "parent": null,
+   "spots": [],
+   "spot_count": 0,
+   "quick_picks": {
+    "yesterday": {
+     "start": "2026-12-11",
+     "end": "2026-12-11",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 5.6,
+     "basis": [
+      "estimate"
+     ]
+    },
+    "today": {
+     "start": "2026-12-12",
+     "end": "2026-12-12",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 0.3,
+     "basis": [
+      "forecast"
+     ]
+    },
+    "tomorrow": {
+     "start": "2026-12-13",
+     "end": "2026-12-13",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 3.8,
+     "basis": [
+      "forecast"
+     ]
+    }
+   },
+   "avalanche": [
+    {
+     "valid_date": "2026-12-12",
+     "region": "Badshot-Battle-Central Selkirk-Clemina-Esplanade-Goat-Gold-Jordan-North Monashee-North Selkirk-Retallack-Valhalla-West Purcell-Whatshan",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "moderate",
+     "url": "https://avalanche.ca/forecasts/27c3c163-2f5f-4db4-aeca-2411ea2f2199_e880b850f7c62b6413a1b8afd303a312ac44703c8c8c7ab4034429a7f809a533",
+     "issued_at": "2026-12-11T23:00:00Z"
+    },
+    {
+     "valid_date": "2026-12-13",
+     "region": "Badshot-Battle-Central Selkirk-Clemina-Esplanade-Goat-Gold-Jordan-North Monashee-North Selkirk-Retallack-Valhalla-West Purcell-Whatshan",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "moderate",
+     "url": "https://avalanche.ca/forecasts/27c3c163-2f5f-4db4-aeca-2411ea2f2199_e880b850f7c62b6413a1b8afd303a312ac44703c8c8c7ab4034429a7f809a533",
+     "issued_at": "2026-12-11T23:00:00Z"
+    },
+    {
+     "valid_date": "2026-12-14",
+     "region": "Badshot-Battle-Central Selkirk-Clemina-Esplanade-Goat-Gold-Jordan-North Monashee-North Selkirk-Retallack-Valhalla-West Purcell-Whatshan",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "moderate",
+     "url": "https://avalanche.ca/forecasts/27c3c163-2f5f-4db4-aeca-2411ea2f2199_e880b850f7c62b6413a1b8afd303a312ac44703c8c8c7ab4034429a7f809a533",
+     "issued_at": "2026-12-11T23:00:00Z"
+    }
+   ],
+   "stations": []
+  },
+  {
+   "id": "whistler",
+   "name": "Whistler",
+   "spot": "Brandywine",
+   "province": "BC",
+   "lat": 50.07,
+   "lon": -123.19,
+   "elevation_m": 1700.0,
+   "timezone": "America/Vancouver",
+   "today": "2026-12-12",
+   "parent": null,
+   "spots": [],
+   "spot_count": 0,
+   "quick_picks": {
+    "yesterday": {
+     "start": "2026-12-11",
+     "end": "2026-12-11",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 0.0,
+     "basis": [
+      "observed"
+     ]
+    },
+    "today": {
+     "start": "2026-12-12",
+     "end": "2026-12-12",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 1.6,
+     "basis": [
+      "forecast"
+     ]
+    },
+    "tomorrow": {
+     "start": "2026-12-13",
+     "end": "2026-12-13",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 5.0,
+     "basis": [
+      "forecast"
+     ]
+    }
+   },
+   "avalanche": [
+    {
+     "valid_date": "2026-12-12",
+     "region": "Brandywine-Garibaldi-Homathko-Powell River-Spearhead-Tantalus",
+     "alpine": "considerable",
+     "treeline": "moderate",
+     "below_treeline": "low",
+     "url": "https://avalanche.ca/forecasts/89734ee4-9906-4e5f-bb2e-7137c1109308_6832021ccd53924459d6723ac8ec1fb45577deff7f5fef50b2c8ebd0b66e671d",
+     "issued_at": "2026-12-11T23:00:00Z"
+    },
+    {
+     "valid_date": "2026-12-13",
+     "region": "Brandywine-Garibaldi-Homathko-Powell River-Spearhead-Tantalus",
+     "alpine": "considerable",
+     "treeline": "moderate",
+     "below_treeline": "low",
+     "url": "https://avalanche.ca/forecasts/89734ee4-9906-4e5f-bb2e-7137c1109308_6832021ccd53924459d6723ac8ec1fb45577deff7f5fef50b2c8ebd0b66e671d",
+     "issued_at": "2026-12-11T23:00:00Z"
+    },
+    {
+     "valid_date": "2026-12-14",
+     "region": "Brandywine-Garibaldi-Homathko-Powell River-Spearhead-Tantalus",
+     "alpine": "considerable",
+     "treeline": "considerable",
+     "below_treeline": "low",
+     "url": "https://avalanche.ca/forecasts/89734ee4-9906-4e5f-bb2e-7137c1109308_6832021ccd53924459d6723ac8ec1fb45577deff7f5fef50b2c8ebd0b66e671d",
+     "issued_at": "2026-12-11T23:00:00Z"
+    }
+   ],
+   "stations": [
+    {
+     "source": "bc-pillow",
+     "station_id": "3A20P",
+     "name": "Callaghan Creek",
+     "lat": 50.13705604,
+     "lon": -123.102889,
+     "elevation_m": 1017.0,
+     "distance_km": 9.7
+    }
+   ]
+  },
+  {
+   "id": "hyder",
+   "name": "Hyder",
+   "spot": "Salmon Glacier",
+   "province": "AK",
+   "lat": 56.08,
+   "lon": -130.07,
+   "elevation_m": 1300.0,
+   "timezone": "America/Vancouver",
+   "today": "2026-12-12",
+   "parent": null,
+   "spots": [],
+   "spot_count": 0,
+   "quick_picks": {
+    "yesterday": {
+     "start": "2026-12-11",
+     "end": "2026-12-11",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 0.6,
+     "basis": [
+      "estimate"
+     ]
+    },
+    "today": {
+     "start": "2026-12-12",
+     "end": "2026-12-12",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 12.6,
+     "basis": [
+      "forecast"
+     ]
+    },
+    "tomorrow": {
+     "start": "2026-12-13",
+     "end": "2026-12-13",
+     "days": 1,
+     "days_with_data": 1,
+     "snow_cm": 12.3,
+     "basis": [
+      "forecast"
+     ]
+    }
+   },
+   "avalanche": [],
+   "stations": []
+  }
+ ]
+}
