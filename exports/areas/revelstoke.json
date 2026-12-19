@@ -1,0 +1,24 @@
+{
+ "id": "revelstoke",
+ "name": "Revelstoke",
+ "today": "2026-12-19",
+ "generated_at": "2026-12-19T12:55:45+00:00",
+ "tier": "teaser",
+ "daily": [
+  {
+   "valid_date": "2026-12-18",
+   "basis": "estimate",
+   "snow_cm": 7.3
+  },
+  {
+   "valid_date": "2026-12-19",
+   "basis": "forecast",
+   "snow_cm": 5.9
+  },
+  {
+   "valid_date": "2026-12-20",
+   "basis": "forecast",
+   "snow_cm": 0.5
+  }
+ ]
+}
